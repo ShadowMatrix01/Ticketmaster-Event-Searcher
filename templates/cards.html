@@ -1,0 +1,81 @@
+<!-- Added to seperate cards from divs which caused weird errors -->
+{% load socialaccount %}
+{% if events %}
+     <h2 class="text-secondary fw-bold fs-2 py-4">
+        {{ event_length }} events found
+    </h2>
+    {% for event in events %}
+    <div class="card mb-3">
+        <div class="row align-items-center">
+            <div class="col-12 col-lg-4">
+                <img src="{{ event.image }}" class="card-img" alt="{{ event.name }}">
+            </div>
+            <div class="col-12 col-lg-8">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6 col-lg-8">
+                            <h1 class="card-title">{{ event.name }}</h1>
+                        </div>
+
+                        <div class="col-6 col-lg-4 text-end">
+                            <h1 class="mb-0 text-primary-emphasis fs-3">
+                                {{ event.date }}
+                            </h1>
+                             <h1 class="mb-0 text-primary-emphasis fs-5">
+                                {{ event.dateTime }}
+                            </h1>
+                            <a class="btn btn-outline-primary mt-1"
+                               href="{{ event.url }}" target="_blank">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-ticket-detailed" viewBox="0 0 16 16">
+                          <path d="M4 5.5a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5m0 5a.5.5 0 0 1 .5-.5h7a.5.5 0 0 1 0 1h-7a.5.5 0 0 1-.5-.5M5 7a1 1 0 0 0 0 2h6a1 1 0 1 0 0-2z"/>
+                          <path d="M0 4.5A1.5 1.5 0 0 1 1.5 3h13A1.5 1.5 0 0 1 16 4.5V6a.5.5 0 0 1-.5.5 1.5 1.5 0 0 0 0 3 .5.5 0 0 1 .5.5v1.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 0 11.5V10a.5.5 0 0 1 .5-.5 1.5 1.5 0 1 0 0-3A.5.5 0 0 1 0 6zM1.5 4a.5.5 0 0 0-.5.5v1.05a2.5 2.5 0 0 1 0 4.9v1.05a.5.5 0 0 0 .5.5h13a.5.5 0 0 0 .5-.5v-1.05a2.5 2.5 0 0 1 0-4.9V4.5a.5.5 0 0 0-.5-.5z"/>
+                        </svg>
+                                Find Tickets
+                            </a>
+                            {% if user.is_authenticated %}
+                                <button class="btn btn-outline-danger mt-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-heart-fill" viewBox="0 0 16 16">
+                                  <path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"/>
+                                </svg>
+                                    Favorite/Unfavorite
+                                </button>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <h1 class="card-text mb-0 text-secondary fs-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" fill="currentColor" class="bi bi-geo-alt-fill" viewBox="0 0 16 16">
+                                  <path d="M8 16s6-5.686 6-10A6 6 0 0 0 2 6c0 4.314 6 10 6 10m0-7a3 3 0 1 1 0-6 3 3 0 0 1 0 6"/>
+                                </svg>
+                                {{ event.venueName }}
+                            </h1>
+                        </div>
+
+                        <div class="col-12">
+                            <p class="mb-0 text-secondary">
+                                {{ event.addressLine }}
+                            </p>
+                        </div>
+
+                        <div class="col-12">
+                            <p class="mt-0 text-secondary">
+                                {{ event.venueCity }}, {{ event.venueState }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+    {% elif error %}
+    <p class="py-4 px-2 fw-bold">
+        An error was encountered: {{ error }}
+    </p>
+    {% else %}
+    <p class="py-4 px-2 fw-bold">
+        Sorry... No {{ genre }} Events Found For {{ city }}
+    </p>
+{% endif %}

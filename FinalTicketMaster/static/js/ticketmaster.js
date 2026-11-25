@@ -1,0 +1,146 @@
+$(document).ready(function () {
+    $('#count').hide();
+    $('#submit').on('click', validate);
+    $('#finalCheck').on('click', validate_two);
+    $('#join').on('click', validate_three);
+    function toggleGoogleLogin() {
+    const agreed = $('#agreeTerms').is(':checked') && $('#agreePrivacy').is(':checked');
+        $('#googleLoginBtn').toggleClass('d-none', !agreed); //Had to be done this way, because Google's button has an !important tag attached
+        //and I only wanted a user to continue after agreeing.
+        //https://sqkhor.com/blog/force-toggling-a-css-class
+    }
+    toggleGoogleLogin();
+    $('#agreeTerms, #agreePrivacy').on('change', toggleGoogleLogin);
+});
+let genre = null
+let city = null
+let first_name = null
+let last_name = null
+let email = null
+let join_id = null
+let join_passphrase = null
+function clearAllFields() {
+    $('#invalid').empty();
+    $('#invalidNames').empty();
+    $('#invalidJoin').empty();
+    $('#groupCreatedResult').empty();
+    $('#groupJoined').empty();
+    $('#results').empty();
+    $('#count').empty().hide()
+}
+function join_group(event) {
+     event.preventDefault();
+     $.ajax({
+            type: "POST",
+            url: `/join-group/`,
+            dataType: "json",
+            data: {
+                id: join_id,
+                passphrase: join_passphrase,
+                csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
+            },
+            success: function (data) {
+                $('#invalidJoin').empty();
+                if (data.success) {
+                    const msg = data.message || "Success! You are now in the group.";
+                    $('#groupJoined').html(`<p>${msg}</p>`);
+                } else {
+                    $('#groupJoined').empty();
+                    const errMsg = data.error || "Sorry, but either the group no longer exists, or the passphrase is invalid.";
+                    $('#invalidJoin').html(`<p class="p-3">${errMsg}</p>`);
+                }
+            },
+            error: function (xhr) {
+                $('#invalidJoin').append(`<p class="p-3">Sorry, but either the group no longer exists, or the passphrase is invalid.</p>`);
+            }
+        });
+}
+function validate(event) {
+    // Prevent page from reloading: https://www.digitalocean.com/community/tutorials/submitting-ajax-forms-with-jquery
+    event.preventDefault();
+    genre = $('#userGenre').val().trim();
+    city = $('#userCity').val().trim();
+    clearAllFields("true")
+    if (!genre) {
+        $("#invalid").append(`<p class="p-3">Search term cannot be empty. Please enter a search term.</p>`)
+    } else if (!city) {
+        $("#invalid").append(`<p class="p-3">City cannot be empty. Please enter a city.</p>`)
+    } else {
+        callAPI()
+    }
+}
+function validate_two(event){
+    event.preventDefault()
+    first_name = $('#creatorFirstName').val().trim();
+    last_name = $('#creatorLastName').val().trim();
+    email = $('#creatorEmail').val().trim();
+    //https://www.geeksforgeeks.org/javascript/javascript-program-to-validate-an-email-address/
+    const regex =  /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    clearAllFields()
+    if (!first_name) {
+        $("#invalidNames").append(`<p class="p-3">First name cannot be empty. Please enter your first name.</p>`)
+    } else if (!last_name) {
+        $("#invalidNames").append(`<p class="p-3">Last name cannot be empty. Please enter your last name.</p>`)
+    } else if (!email || !regex.test(email)) {
+        $("#invalidNames").append(`<p class="p-3">That email is invalid. Please enter a valid email address.</p>`)
+    } else {
+        callDbGenerate()
+    }
+}
+function validate_three(event) {
+     event.preventDefault();
+     join_id = $('#groupID').val().trim()
+     join_passphrase = $('#groupPass').val().trim()
+     const id_regex = /^[a-zA-Z0-9]{4}-[a-zA-Z0-9]{4}$/;
+     const pass_regex = /^[a-zA-Z]+(-[a-zA-Z]+){3}$/;
+     clearAllFields()
+     if (!join_id || !id_regex.test(join_id)) {
+        $("#invalidJoin").append(`<p class="p-3">That group id is invalid. Please enter a valid group id (XXXX-XXXX).</p>`)
+    } else if (!join_passphrase || !pass_regex.test(join_passphrase)) {
+        $("#invalidJoin").append(`<p class="p-3">That passphrase is invalid. Please enter a valid passphrase.</p>`)
+    } else {
+         join_group(event)
+     }
+}
+function callDbGenerate() {
+    $.ajax({
+        type: "POST",
+        url: `/api/create-group/`,
+        dataType: "json",
+        data: {
+            first_name: first_name,
+            last_name: last_name,
+            email: email,
+            csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
+        },
+        success: function (data) {
+            $('#groupCreatedResult').html(
+                `GROUP ID: <b>${data.group_id}</b> <br> PASSPHRASE: <b>${data.passphrase}</b>`
+
+            );
+        },
+        error: function (xhr) {
+            $('#invalidNames').append(`<p class="p-3">Sorry, but the request failed. Status: ${xhr.responseText}</p>`)
+        }
+    });
+}
+function callAPI() {
+    $('#count').hide()
+    $.ajax({
+        type: "GET",
+        url: `/api/${city}/${genre}`,
+  dataType: "html",
+  success: function(data) {
+            $('#invalid').empty();
+            $('#results').html(data);
+
+           },
+  error: function(xhr, status, err) {
+            clearAllFields("true")
+            $('#count').hide();
+            // https://stackoverflow.com/questions/1637019/how-to-get-the-jquery-ajax-error-response-text
+            $('#results').html(`<h1 class="display-1 fw-bolder text-danger text-center">Sorry, but the request returned error code ${xhr.status}. Please try again later.</h1>`);
+           }
+    });
+}

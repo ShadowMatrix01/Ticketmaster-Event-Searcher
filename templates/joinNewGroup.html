@@ -1,0 +1,28 @@
+{% extends "ticketmaster.html" %}
+
+{% block title %}Join Group - Ticketmaster Event Finder{% endblock %}
+
+{% block content %}
+<div id="groupJoin" class="pb-5">
+    <div class="row justify-content-center text-white">
+        <div class="col-12 text-center pt-4">
+            <h1 class="fw-light display-3">Join Group By ID</h1>
+        </div>
+        <div class="col-12 text-center mb-5">
+            <h1 class="fw-bold display-6">Ready For A World of Fun At Your Fingertips?</h1>
+        </div>
+        <div class="col-12 col-lg-8">
+            <form method="post">
+                {% csrf_token %}
+                <div class="input-group mb-3">
+                    <input type="text" id="groupID" class="form-control" placeholder="Group ID:" aria-label="Group ID">
+                    <input type="password" id="groupPass" class="form-control" placeholder="Group Passphrase:" aria-label="Group Passphrase">
+                    <input type="submit" class="btn btn-primary" id="join" value="SEARCH">
+                </div>
+            </form>
+            <div class="col-12 rounded-2" id="invalidJoin"></div>
+            <div id="groupJoined" class="text-center text-dark fw-bold mt-3 fs-3 bg-primary"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,143 @@
+from django.shortcuts import render, get_object_or_404
+from django.http import JsonResponse
+from .models import Coop
+import random
+import string
+import requests
+from django.views.decorators.http import require_POST
+from datetime import datetime
+from django.conf import settings
+#https://stackoverflow.com/questions/2257441/random-string-generation-with-upper-case-letters-and-digits
+WORDS = [
+    "HELLO", "SALUTE", "BRAVO", "MAGENTA", "EMBER", "FLAME", "MAGICAL", "WORDS", "PROGRAMMING",
+    "SOFTWARE", "GOLDEN", "KEYWORD", "ILLUSION", "runner", "greeter", "jolly", "raiders", "sky", "fields", "airplane",
+    "central", "network", "computers", "security", "internet", "freedom", "union", "matrix"
+]
+def build_id():
+    set_main = string.ascii_letters + string.digits
+    set_a = ''.join(random.choices(set_main, k=4))
+    set_b = ''.join(random.choices(set_main, k=4))
+    return f"{set_a}-{set_b}"
+def build_passphrase():
+    return '-'.join(random.choices(WORDS, k=4))
+def generate_group_id(request):
+    if request.method != 'POST':
+        return JsonResponse({'error': 'POST required'}, status=405)
+    first_name = request.POST.get('first_name', '').strip()
+    last_name = request.POST.get('last_name', '').strip()
+    email = request.POST.get('email', '').strip()
+    passphrase = build_passphrase()
+    group_id = ''
+    if not email:
+        return JsonResponse({'error': 'Email is required.'}, status=400)
+    if not first_name or not last_name:
+        return JsonResponse({'error': 'Please enter first and last name.'}, status=400)
+    if Coop.objects.filter(email__iexact=email).exists():
+        return JsonResponse({'error': 'Email already exists.'}, status=400)
+    while True:
+        id_temp = build_id()
+        if not Coop.objects.filter(special_group_id=id_temp).exists() and not Coop.objects.filter(joined_group_id=id_temp).exists():
+            group_id = id_temp
+            break
+    try:
+        coop = Coop.objects.create(
+            joined_group_id=group_id,
+            special_group_id=group_id,
+            special_group_passphrase=passphrase,
+            first_name=first_name,
+            last_name=last_name,
+            email=email,
+        )
+    except Exception as e:
+        return JsonResponse({'error': 'That email already exists. Please leave the active group first.'}, status=400)
+    return JsonResponse({
+        'group_id': coop.special_group_id,
+        'passphrase': coop.special_group_passphrase,
+    })
+@require_POST #To prevent people trying to get passphrase
+#https://docs.djangoproject.com/en/6.1/topics/http/decorators/
+def get_data(request):
+    if request.method == 'POST':
+       group_id = request.POST.get('id', '').strip()
+       coop = get_object_or_404(Coop, joined_group_id=group_id)
+       passphrase = request.POST.get('passphrase', '')
+       if passphrase == coop.special_group_passphrase:
+           return JsonResponse({
+               'success': True,
+               'message': 'You have successfully joined!'
+           })
+    return JsonResponse({'error': 'Group ID or Passphrase is incorrect'})
+def main(request):
+    return render(request, 'search.html')
+def home_page(request):
+    return render(request, "home.html")
+
+def create_group_page(request):
+    return render(request, "createNewGroup.html")
+
+def join_group_page(request):
+    return render(request, "joinNewGroup.html")
+
+def exit_group(request):
+    return render(request,"exitGroup.html")
+def call_api(request, city, genre):
+    events_arr = []
+    error = None
+    try:
+        base_url = 'https://app.ticketmaster.com/discovery/v2/events.json?'
+        params = {
+            'apikey': settings.TICKETMASTER_API_KEY, #https://dev.to/earthcomfy/django-how-to-keep-secrets-safe-with-python-dotenv-5811
+            'city': city,
+            'classificationName': genre,
+            'sort': 'date,asc'
+        }
+        response = requests.get(base_url, params=params)
+        data = response.json()
+        events_arr = []
+        events = data.get("_embedded", {}).get("events", [])
+        for event in events:
+            images = event['images']
+            best_image = images[0]
+            max_area = 0
+            for temp in images:
+                width = temp['width']
+                if width is None:
+                    width = 0
+                height = temp['height']
+                if height is None:
+                    height = 0
+                temp_area = width * height
+                if temp_area > max_area:
+                    max_area = temp_area
+                    best_image = temp
+            event_venue = event["_embedded"]["venues"][0]
+            event_date = event["dates"]["start"].get("dateTime")
+            if event_date:
+                #https://www.justacademy.co/resources/python-tutorial-for-beginners-learn-python-programming/formatting-and-parsing-date-and-time-values
+                converter = datetime.fromisoformat(event_date)
+                formatted_date = converter.strftime("%a %b %d %Y")
+                formatted_time = converter.strftime("%I:%M %p")
+            else:
+                formatted_date = "No Date Available"
+                formatted_time = "No Time Available"
+            events_arr.append({
+                "name": event["name"],
+                "url": event["url"],
+                "image": best_image["url"],
+                "date": formatted_date,
+                "dateTime": formatted_time,
+                "venueName": event_venue["name"],
+                "addressLine": event_venue["address"]["line1"],
+                "venueCity": event_venue["city"]["name"],
+                "venueState": event_venue["state"]["name"],
+            })
+    except Exception as e:
+        error = str(e)
+    context = {
+        "events": events_arr,
+        "error": error,
+        "event_length": len(events_arr),
+        "city": city,
+        "genre": genre,
+    }
+    return render(request, "cards.html", context)

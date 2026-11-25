@@ -1,0 +1,48 @@
+{% extends "ticketmaster.html" %}
+
+{% block title %}Search Events - Ticketmaster Event Finder{% endblock %}
+
+{% block content %}
+    <!--https://www.geeksforgeeks.org/html/how-to-apply-a-gif-background-to-a-website-using-html/ -->
+    <div id="search-field">
+    <div class="row justify-content-center text-white">
+        <div class="col-12 text-center pt-4">
+            <h1 class="fw-light display-3">Ticketmaster</h1>
+        </div>
+        <div class="col-12 text-center mb-5">
+            <h1 class="fw-bold display-5">Quickly find tickets around you</h1>
+        </div>
+        <div class="col-12 col-lg-8">
+            <form>
+            <div class="input-group mb-3">
+                <input class="form-control" list="datalistOptions" id="userGenre" placeholder="Type to search by genre">
+                <datalist id="datalistOptions">
+                    <option value="Music">
+                    <option value="Sports">
+                    <option value="Theater">
+                    <option value="Arts & Theater">
+                    <option value="Concerts">
+                    <option value="Comedy">
+                    <option value="Dance">
+                </datalist>
+              <input type="text" id="userCity" class="form-control" placeholder="Enter a city e.g., Hartford" aria-label="Server">
+                <input type="submit" class="btn btn-primary" id="submit" value="SEARCH">
+            </div>
+            </form>
+            <div class="col-12 rounded-2" id="invalid">
+
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block after_block_content %}
+<div class="container bg-white shadow-lg">
+    <div id="count" class="text-secondary fw-bold fs-2 py-4">
+        {% if events %}
+            {{ events|length }} events found
+        {% endif %}
+    </div>
+    <div id="results"></div>
+</div>
+{% endblock %}

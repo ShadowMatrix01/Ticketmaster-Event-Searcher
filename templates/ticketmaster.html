@@ -1,0 +1,81 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="{% static 'css/ticketmaster.css' %}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <title>{% block title %}Ticketmaster Event Finder{% endblock %}</title>
+</head>
+<body>
+<div class="container-fluid bg-dark mb-5 px-0" id="main-div">
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark" data-bs-theme="dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{% url 'home' %}">Ticketmaster Event Finder</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarText" aria-controls="navbarText" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarText">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'main' %}">Regular Event Search</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'create_group_page' %}">Generate New Group ID</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'join_group_page' %}">Join Group</a>
+                    </li>
+                    <li class="nav-item"><a class="nav-link disabled" aria-disabled="true">Vote on Events</a></li>
+                    <li class="nav-item"><a class="nav-link disabled" aria-disabled="true">Trivia Mode</a></li>
+                    <li class="nav-item"><a class="nav-link disabled" aria-disabled="true">Help</a></li>
+                </ul>
+                <span class="navbar-text">
+                    <button type="button" class="btn btn-danger text-dark fw-bolder" id="exitGroup" data-bs-toggle="modal" data-bs-target="#leaveNow">
+                        Exit Group
+                    </button>
+                </span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Exit Group Modal -->
+    <div class="modal fade" id="leaveNow" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5 fw-bolder">IMPORTANT: PLEASE READ CAREFULLY</h1>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    WARNING: (HOSTS) If you are currently hosting a group and decide to leave, all members will be kicked out! <br><br>
+                    You are only allowed to be in one group a time. As such, after leaving, you will have to generate a new group ID and passphrase. <br><br>
+                    (EVERYONE) IT IS IMPOSSIBLE TO RETRIEVE VOTING DATA AFTER LEAVING, AND BY LEAVING THE GROUP AS A HOST YOU ACKNOWLEDGE DATA WILL BE PERMANENTLY LOST.
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-primary" data-bs-dismiss="modal">RETURN</button>
+                    <form method="post" action="{% url 'exit_group' %}" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger" id="leaveCheck">I UNDERSTAND</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% block content %}{% endblock %}
+</div>
+{% block after_block_content %}
+{% endblock %}
+<script src="https://cdn.jsdelivr.net/npm/jquery@4.0.0/dist/jquery.min.js">
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-FKyoEForCGlyvwx9Hj09JcYn3nv7wiPVlz7YYwJrWVcXK/BmnVDxM+D2scQbITxI" crossorigin="anonymous">
+
+</script>
+<script src="{% static 'js/ticketmaster.js' %}">
+
+</script>
+</body>
+</html>

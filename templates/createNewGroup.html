@@ -1,0 +1,54 @@
+{% extends "ticketmaster.html" %}
+
+{% block title %}Create Group - Ticketmaster Event Finder{% endblock %}
+
+{% block content %}
+<div id="groupCreate" class="pb-5">
+    <div class="row justify-content-center text-white">
+        <div class="col-12 text-center pt-4 mb-3">
+            <h1 class="fw-light display-3">Generate A New Group ID</h1>
+        </div>
+        <div class="col-12 col-lg-8">
+            <form method="post" id="createGroupForm">
+                {% csrf_token %}
+                <div class="input-group mb-3">
+                    <input type="text" id="creatorFirstName" class="form-control" placeholder="Enter your first name:" aria-label="First name">
+                    <input type="text" id="creatorLastName" class="form-control" placeholder="Enter your last name:" aria-label="Last name">
+                </div>
+                <div class="mb-3">
+                    <input type="email" id="creatorEmail" class="form-control" placeholder="Enter your email to confirm:" aria-label="Email address">
+                </div>
+                <div class="d-flex justify-content-center input-group mb-3">
+                    <button type="button" class="btn btn-primary" id="create" data-bs-toggle="modal" data-bs-target="#warning">
+                        Generate New Group ID
+                    </button>
+                </div>
+            </form>
+
+            <div class="col-12 rounded-2 bg-danger text-white" id="invalidNames"></div>
+            <div id="groupCreatedResult" class="text-center text-white mt-3 fs-5"></div>
+        </div>
+
+        <!-- Create Group Warning Modal -->
+        <div class="modal fade" id="warning" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1" aria-labelledby="createWarningLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h1 class="modal-title fs-5 fw-bolder" id="createWarningLabel">IMPORTANT: PLEASE READ CAREFULLY</h1>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        WARNING: (HOSTS) By generating a new group ID and passphrase, you, as well as any user in the group, will have their voting data from the previous session deleted. <br><br>
+                        (EVERYONE) You are only allowed to host one group at a time. If you are already in a group, you must leave this group before proceeding. <br><br>
+                        ONLY PROCEED IF YOU ARE SURE YOU WANT TO CREATE A NEW GROUP
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">RETURN</button>
+                        <button type="button" class="btn btn-danger" id="finalCheck" data-bs-dismiss="modal">I UNDERSTAND</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
