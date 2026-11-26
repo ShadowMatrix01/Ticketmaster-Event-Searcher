@@ -21,6 +21,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path("accounts/", include("allauth.urls")),
     path('', views.home_page, name='home'),
+    path('favorite/add/', views.save_favorite, name='save_favorite'),
     path('search/', views.main, name='main'),
     path('group/create/', views.create_group_page, name='create_group_page'),
     path('group/join/', views.join_group_page, name='join_group_page'),

@@ -71,22 +71,8 @@ function validate(event) {
 }
 function validate_two(event){
     event.preventDefault()
-    first_name = $('#creatorFirstName').val().trim();
-    last_name = $('#creatorLastName').val().trim();
-    email = $('#creatorEmail').val().trim();
-    //https://www.geeksforgeeks.org/javascript/javascript-program-to-validate-an-email-address/
-    const regex =  /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
     clearAllFields()
-    if (!first_name) {
-        $("#invalidNames").append(`<p class="p-3">First name cannot be empty. Please enter your first name.</p>`)
-    } else if (!last_name) {
-        $("#invalidNames").append(`<p class="p-3">Last name cannot be empty. Please enter your last name.</p>`)
-    } else if (!email || !regex.test(email)) {
-        $("#invalidNames").append(`<p class="p-3">That email is invalid. Please enter a valid email address.</p>`)
-    } else {
-        callDbGenerate()
-    }
+    callDbGenerate()
 }
 function validate_three(event) {
      event.preventDefault();
@@ -103,15 +89,13 @@ function validate_three(event) {
          join_group(event)
      }
 }
+//Reworked since it now uses google oauth.
 function callDbGenerate() {
     $.ajax({
         type: "POST",
         url: `/api/create-group/`,
         dataType: "json",
         data: {
-            first_name: first_name,
-            last_name: last_name,
-            email: email,
             csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
         },
         success: function (data) {
@@ -142,5 +126,50 @@ function callAPI() {
             // https://stackoverflow.com/questions/1637019/how-to-get-the-jquery-ajax-error-response-text
             $('#results').html(`<h1 class="display-1 fw-bolder text-danger text-center">Sorry, but the request returned error code ${xhr.status}. Please try again later.</h1>`);
            }
+    });
+}
+let fav_name = null;
+let fav_url = null;
+let fav_image = null;
+let fav_date = null;
+let fav_date_time = null;
+let fav_venue_name = null;
+let fav_address_line = null;
+let fav_venue_city = null;
+let fav_venue_state = null;
+
+function save_favorite(event) {
+    event.preventDefault();
+    fav_name = $('#favName').val();
+    fav_url = $('#favUrl').val();
+    fav_image = $('#favImage').val();
+    fav_date = $('#favDate').val();
+    fav_date_time = $('#favDateTime').val();
+    fav_venue_name = $('#favVenueName').val();
+    fav_address_line = $('#favAddressLine').val();
+    fav_venue_city = $('#favVenueCity').val();
+    fav_venue_state = $('#favVenueState').val();
+    $.ajax({
+        type: "POST",
+        url: `favorite/add/`,
+        dataType: "json",
+        data: {
+            name: fav_name,
+            url: fav_url,
+            image: fav_image,
+            date: fav_date,
+            date_time: fav_date_time,
+            venue_name: fav_venue_name,
+            address_line: fav_address_line,
+            venue_city: fav_venue_city,
+            venue_state: fav_venue_state,
+            csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
+        },
+        success: function (data) {
+            $('#favMessage').html(`<p class="p-3">${data.message}</p>`);
+        },
+        error: function (xhr) {
+            $('#favMessage').html(`<p class="p-3">Sorry, that failed. Status: ${xhr.status}</p>`);
+        }
     });
 }

@@ -33,12 +33,26 @@
                                 Find Tickets
                             </a>
                             {% if user.is_authenticated %}
-                                <button class="btn btn-outline-danger mt-2">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-heart-fill" viewBox="0 0 16 16">
-                                  <path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"/>
-                                </svg>
-                                    Favorite/Unfavorite
-                                </button>
+                                <form method="post" action="{% url 'save_favorite' %}" class="d-inline">
+                                    {% csrf_token %}
+                                    <!--https://www.w3schools.com/tags/att_input_type_hidden.asp, hidden because showing the full url looks weird -->
+                                    <input type="hidden" id="favName" name="name" value="{{ event.name }}">
+                                    <input type="hidden" id="favUrl" name="url" value="{{ event.url }}">
+                                    <input type="hidden" id="favImage" name="image" value="{{ event.image }}">
+                                    <input type="hidden" id="favDate" name="date" value="{{ event.date }}">
+                                    <input type="hidden" id="favDateTime" name="date_time" value="{{ event.dateTime }}">
+                                    <input type="hidden" id="favVenueName" name="venue_name" value="{{ event.venueName }}">
+                                    <input type="hidden" id="favAddressLine" name="address_line" value="{{ event.addressLine }}">
+                                    <input type="hidden" id="favVenueCity" name="venue_city" value="{{ event.venueCity }}">
+                                    <input type="hidden" id="favVenueState" name="venue_state" value="{{ event.venueState }}">
+                                    <p id="favMessage"></p>
+                                    <button type="submit" class="btn btn-outline-danger mt-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-heart-fill" viewBox="0 0 16 16">
+                                          <path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"/>
+                                        </svg>
+                                        Favorite/Unfavorite
+                                    </button>
+                                </form>
                             {% endif %}
                         </div>
                     </div>

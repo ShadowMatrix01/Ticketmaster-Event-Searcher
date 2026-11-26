@@ -5,6 +5,7 @@ import random
 import string
 import requests
 from django.views.decorators.http import require_POST
+from django.contrib.auth.decorators import login_required #https://docs.djangoproject.com/en/6.1/topics/auth/default/
 from datetime import datetime
 from django.conf import settings
 #https://stackoverflow.com/questions/2257441/random-string-generation-with-upper-case-letters-and-digits
@@ -20,25 +21,29 @@ def build_id():
     return f"{set_a}-{set_b}"
 def build_passphrase():
     return '-'.join(random.choices(WORDS, k=4))
+
+@login_required
+@require_POST
 def generate_group_id(request):
-    if request.method != 'POST':
-        return JsonResponse({'error': 'POST required'}, status=405)
-    first_name = request.POST.get('first_name', '').strip()
-    last_name = request.POST.get('last_name', '').strip()
-    email = request.POST.get('email', '').strip()
+    first_name = request.user.first_name
+    last_name = request.user.last_name
+    email = request.user.email
+
     passphrase = build_passphrase()
     group_id = ''
+
     if not email:
-        return JsonResponse({'error': 'Email is required.'}, status=400)
-    if not first_name or not last_name:
-        return JsonResponse({'error': 'Please enter first and last name.'}, status=400)
+        return JsonResponse({'error': 'Google email is required.'}, status=400)
+
     if Coop.objects.filter(email__iexact=email).exists():
         return JsonResponse({'error': 'Email already exists.'}, status=400)
+
     while True:
         id_temp = build_id()
         if not Coop.objects.filter(special_group_id=id_temp).exists() and not Coop.objects.filter(joined_group_id=id_temp).exists():
             group_id = id_temp
             break
+
     try:
         coop = Coop.objects.create(
             joined_group_id=group_id,
@@ -50,10 +55,12 @@ def generate_group_id(request):
         )
     except Exception as e:
         return JsonResponse({'error': 'That email already exists. Please leave the active group first.'}, status=400)
+
     return JsonResponse({
         'group_id': coop.special_group_id,
         'passphrase': coop.special_group_passphrase,
     })
+
 @require_POST #To prevent people trying to get passphrase
 #https://docs.djangoproject.com/en/6.1/topics/http/decorators/
 def get_data(request):
@@ -141,23 +148,32 @@ def call_api(request, city, genre):
         "genre": genre,
     }
     return render(request, "cards.html", context)
-def save_favorite(user, data):
-    does_it_exist = FavoriteEvent.objects.filter(user_id=user.id, url=event_data['url'])
-    if does_it_exist.exists():
-        does_it_exist.delete()
-    else:
-        FavoriteEvent.objects.create(
-            user=coop_user,
-            name=event_data["name"],
-            url=event_data["url"],
-            image=event_data.get("image"),
-            date=event_data.get("date", ""),
-            date_time=event_data.get("dateTime", ""),
-            venue_name=event_data.get("venueName", ""),
-            address_line=event_data.get("addressLine", ""),
-            venue_city=event_data.get("venueCity", ""),
-            venue_state=event_data.get("venueState", ""),
-        )
+@require_POST
+def save_favorite(request):
+    try:
+        coop_user = Coop.objects.get(email=request.user.email)
+        url = request.POST.get("url", "").strip()
+        if not url:
+            return JsonResponse({"result": "no_url"})
+        existing = FavoriteEvent.objects.filter(user=coop_user, url=url)
+        if existing.exists():
+            existing.delete()
+        else:
+            FavoriteEvent.objects.create(
+                user=coop_user,
+                name=request.POST.get("name", ""),
+                url=url,
+                image=request.POST.get("image", ""),
+                date=request.POST.get("date", ""),
+                date_time=request.POST.get("date_time", ""),
+                venue_name=request.POST.get("venue_name", ""),
+                address_line=request.POST.get("address_line", ""),
+                venue_city=request.POST.get("venue_city", ""),
+                venue_state=request.POST.get("venue_state", ""),
+            )
+        return JsonResponse({"result": "success"})
+    except Exception as e:
+        return JsonResponse({"result": str(e)})
     #https://docs.djangoproject.com/en/6.1/ref/models/querysets/
 def get_favorite_events(user):
     favorites = FavoriteEvent.objects.filter(user__email=user_email).order_by("-saved_at")
