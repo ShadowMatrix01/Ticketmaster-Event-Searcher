@@ -1,6 +1,6 @@
 from django.shortcuts import render, get_object_or_404
 from django.http import JsonResponse
-from .models import Coop
+from .models import Coop, FavoriteEvent
 import random
 import string
 import requests
@@ -141,3 +141,25 @@ def call_api(request, city, genre):
         "genre": genre,
     }
     return render(request, "cards.html", context)
+def save_favorite(user, data):
+    does_it_exist = FavoriteEvent.objects.filter(user_id=user.id, url=event_data['url'])
+    if does_it_exist.exists():
+        does_it_exist.delete()
+    else:
+        FavoriteEvent.objects.create(
+            user=coop_user,
+            name=event_data["name"],
+            url=event_data["url"],
+            image=event_data.get("image"),
+            date=event_data.get("date", ""),
+            date_time=event_data.get("dateTime", ""),
+            venue_name=event_data.get("venueName", ""),
+            address_line=event_data.get("addressLine", ""),
+            venue_city=event_data.get("venueCity", ""),
+            venue_state=event_data.get("venueState", ""),
+        )
+    #https://docs.djangoproject.com/en/6.1/ref/models/querysets/
+def get_favorite_events(user):
+    favorites = FavoriteEvent.objects.filter(user__email=user_email).order_by("-saved_at")
+    context = {"favorites": favorites}
+    return render(request, "favorites.html", context)

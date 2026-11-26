@@ -27,4 +27,28 @@ class Voter(models.Model):
             )
         ]
 class FavoriteEvent(models.Model):
-    event_title = models.CharField(max_length=200)
+    user = models.ForeignKey(
+        Coop,
+        to_field="email",
+        on_delete=models.CASCADE,
+        related_name="favorite_events",
+    )
+    name = models.CharField(max_length=255)
+    url = models.URLField(max_length=500)
+    image = models.URLField(max_length=500, blank=True, null=True)
+    date = models.CharField(max_length=50, blank=True)
+    date_time = models.CharField(max_length=50, blank=True)
+    venue_name = models.CharField(max_length=255, blank=True)
+    address_line = models.CharField(max_length=255, blank=True)
+    venue_city = models.CharField(max_length=100, blank=True)
+    venue_state = models.CharField(max_length=100, blank=True)
+    saved_at = models.DateTimeField(auto_now_add=True)
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "url"],
+                name="unique_favorite_event_per_user",
+            )
+        ]
+    def __str__(self):
+        return f"{self.name} ({self.user.email})"
