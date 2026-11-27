@@ -1,0 +1,34 @@
+{% extends "ticketmaster.html" %}
+
+{% block title %}View Favorite Events - Ticketmaster Event Finder{% endblock %}
+
+{% block content %}
+    <!--https://www.geeksforgeeks.org/html/how-to-apply-a-gif-background-to-a-website-using-html/ -->
+    <div id="favoritedBanner">
+    <div class="row justify-content-center text-white">
+        <div class="col-12 text-center pt-4">
+            <h1 class="fw-light display-3">Ticketmaster Event Finder - Favorited Events</h1>
+        </div>
+        <div class="col-12 text-center mb-5">
+            <h1 class="fw-bold display-5">View and Manage Events, <em> Your Way.</em></h1>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block after_block_content %}
+<div class="container bg-white shadow-lg">
+    <div id="favoritedResults">
+        {% if events %}
+            {% include "cards.html" %} <!-- Had to be included this time, since it is a new page being loaded. https://www.w3schools.com/django/django_tags_include.php -->
+        {% elif error %}
+            <p class="py-4 px-2 fw-bold">
+                An error was encountered: {{ error }}
+            </p>
+        {% else %}
+            <p class="py-4 px-2 fw-bold">
+                You haven't saved any favorite events yet.
+            </p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

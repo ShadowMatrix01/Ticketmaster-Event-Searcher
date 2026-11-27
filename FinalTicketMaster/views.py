@@ -8,17 +8,22 @@ from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required #https://docs.djangoproject.com/en/6.1/topics/auth/default/
 from datetime import datetime
 from django.conf import settings
+import io
+from django.http import FileResponse
+from reportlab.pdfgen import canvas
 #https://stackoverflow.com/questions/2257441/random-string-generation-with-upper-case-letters-and-digits
 WORDS = [
     "HELLO", "SALUTE", "BRAVO", "MAGENTA", "EMBER", "FLAME", "MAGICAL", "WORDS", "PROGRAMMING",
     "SOFTWARE", "GOLDEN", "KEYWORD", "ILLUSION", "runner", "greeter", "jolly", "raiders", "sky", "fields", "airplane",
     "central", "network", "computers", "security", "internet", "freedom", "union", "matrix"
 ]
+@login_required
 def build_id():
     set_main = string.ascii_letters + string.digits
     set_a = ''.join(random.choices(set_main, k=4))
     set_b = ''.join(random.choices(set_main, k=4))
     return f"{set_a}-{set_b}"
+@login_required
 def build_passphrase():
     return '-'.join(random.choices(WORDS, k=4))
 
@@ -63,6 +68,7 @@ def generate_group_id(request):
 
 @require_POST #To prevent people trying to get passphrase
 #https://docs.djangoproject.com/en/6.1/topics/http/decorators/
+@login_required
 def get_data(request):
     if request.method == 'POST':
        group_id = request.POST.get('id', '').strip()
@@ -78,13 +84,13 @@ def main(request):
     return render(request, 'search.html')
 def home_page(request):
     return render(request, "home.html")
-
+@login_required
 def create_group_page(request):
     return render(request, "createNewGroup.html")
-
+@login_required
 def join_group_page(request):
     return render(request, "joinNewGroup.html")
-
+@login_required
 def exit_group(request):
     return render(request,"exitGroup.html")
 def call_api(request, city, genre):
@@ -184,7 +190,34 @@ def save_favorite(request):
     except Exception as e:
         return JsonResponse({"result": str(e)})
     #https://docs.djangoproject.com/en/6.1/ref/models/querysets/
-def get_favorite_events(user):
-    favorites = FavoriteEvent.objects.filter(user__email=user_email).order_by("-saved_at")
-    context = {"favorites": favorites}
+@login_required
+def get_favorite_events(request):
+    error = None
+    events_arr = []
+    try:
+        coop_user = Coop.objects.get(email=request.user.email)
+        favorites = FavoriteEvent.objects.filter(user=coop_user).order_by("-saved_at")
+        for fav in favorites:
+            events_arr.append({
+                "name": fav.name,
+                "url": fav.url,
+                "image": fav.image,
+                "date": fav.date,
+                "dateTime": fav.date_time,
+                "venueName": fav.venue_name,
+                "addressLine": fav.address_line,
+                "venueCity": fav.venue_city,
+                "venueState": fav.venue_state,
+                "favorited_before": "Remove From Favorites",
+            })
+    except Coop.DoesNotExist:
+        error = "User profile not found."
+    except Exception as e:
+        error = str(e)
+    context = {
+        "events": events_arr,
+        "error": error,
+        "event_length": len(events_arr),
+        "is_favorites_page": True,
+    }
     return render(request, "favorites.html", context)
