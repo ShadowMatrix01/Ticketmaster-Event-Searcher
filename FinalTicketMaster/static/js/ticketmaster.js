@@ -23,6 +23,8 @@ $(document).ready(function () {
     }
     $(document).on('submit', '.favoritedForm', function(event) {
             event.preventDefault();
+            const form = $(this);
+            const favBtn = form.find('#favOrNot');
             $.ajax({
                 type: 'POST',
                 url: $(this).attr('action'), //Needed because I have to attach event listeners to all of the events,
@@ -32,9 +34,20 @@ $(document).ready(function () {
                 success: function(response) {
                     if (response.result === "favorited") {
                         showToast("The event was successfully added to favorites!");
+                        favBtn.html(`
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-heart-fill" viewBox="0 0 16 16">
+                                          <path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"/>
+                                        </svg> Remove From Favorites
+                        `)
                     } else if (response.result === "url") {
+                        favBtn.hide()
                         alert("The event could not be processed as it lacks a valid url.");
                     } else {
+                        favBtn.html(` 
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-heart-fill" viewBox="0 0 16 16">
+                                          <path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"/>
+                                        </svg> Add To Favorites
+                        `)
                         showToast("This event has been removed from favorites.");
                     }
                 },
