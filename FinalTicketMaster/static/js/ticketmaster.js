@@ -11,6 +11,38 @@ $(document).ready(function () {
     }
     toggleGoogleLogin();
     $('#agreeTerms, #agreePrivacy').on('change', toggleGoogleLogin);
+    //This took me forever because it would force refresh the page which is not what I wanted,
+    //it turns out I had to intercept the data with JavaScript rather than let Django automatically handle it.
+    //Was able to be thanks to: https://python.plainenglish.io/django-form-submission-without-page-refresh-using-ajax-eb5b8b565356
+    function showToast(message) {
+        $('#toastMessage').text(message);
+        const toast = bootstrap.Toast.getOrCreateInstance(
+            document.getElementById('favoriteToast')
+        );
+        toast.show();
+    }
+    $(document).on('submit', '.favoritedForm', function(event) {
+            event.preventDefault();
+            $.ajax({
+                type: 'POST',
+                url: $(this).attr('action'), //Needed because I have to attach event listeners to all of the events,
+                //not just the first one which caused errors in the application.
+                data: $(this).serialize(),
+                //https://getbootstrap.com/docs/5.3/components/toasts/
+                success: function(response) {
+                    if (response.result === "favorited") {
+                        showToast("The event was successfully added to favorites!");
+                    } else if (response.result === "url") {
+                        alert("The event could not be processed as it lacks a valid url.");
+                    } else {
+                        showToast("This event has been removed from favorites.");
+                    }
+                },
+                error: function(response) {
+                    alert(`ERROR: The server could not process this request at this time. Reason: ${response.message}`);
+                }
+            });
+        });
 });
 let genre = null
 let city = null

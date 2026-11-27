@@ -33,7 +33,7 @@
                                 Find Tickets
                             </a>
                             {% if user.is_authenticated %}
-                                <form method="post" action="{% url 'save_favorite' %}" class="d-inline">
+                                <form method="post" class="d-inline favoritedForm" action="{% url 'save_favorite' %}">
                                     {% csrf_token %}
                                     <!--https://www.w3schools.com/tags/att_input_type_hidden.asp, hidden because showing the full url looks weird -->
                                     <input type="hidden" id="favName" name="name" value="{{ event.name }}">
@@ -50,7 +50,7 @@
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-heart-fill" viewBox="0 0 16 16">
                                           <path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"/>
                                         </svg>
-                                        Favorite/Unfavorite
+                                        {{ event.favorited_before }}
                                     </button>
                                 </form>
                             {% endif %}
@@ -83,6 +83,11 @@
             </div>
         </div>
     </div>
+        <div class="toast-container position-fixed top-0 end-0 p-3">
+            <div id="favoriteToast" class="toast" role="alert">
+                <div class="toast-body" id="toastMessage"></div>
+            </div>
+        </div>
     {% endfor %}
     {% elif error %}
     <p class="py-4 px-2 fw-bold">

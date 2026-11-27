@@ -103,6 +103,7 @@ def call_api(request, city, genre):
         events_arr = []
         events = data.get("_embedded", {}).get("events", [])
         for event in events:
+            favorited_before = None
             images = event['images']
             best_image = images[0]
             max_area = 0
@@ -127,6 +128,12 @@ def call_api(request, city, genre):
             else:
                 formatted_date = "No Date Available"
                 formatted_time = "No Time Available"
+            coop_user = Coop.objects.get(email=request.user.email)
+            existing = FavoriteEvent.objects.filter(user=coop_user, url=event["url"])
+            if not existing.exists():
+                favorited_before = "Add to Favorites"
+            else:
+                favorited_before = "Remove From Favorites"
             events_arr.append({
                 "name": event["name"],
                 "url": event["url"],
@@ -137,6 +144,7 @@ def call_api(request, city, genre):
                 "addressLine": event_venue["address"]["line1"],
                 "venueCity": event_venue["city"]["name"],
                 "venueState": event_venue["state"]["name"],
+                "favorited_before": favorited_before
             })
     except Exception as e:
         error = str(e)
@@ -158,6 +166,7 @@ def save_favorite(request):
         existing = FavoriteEvent.objects.filter(user=coop_user, url=url)
         if existing.exists():
             existing.delete()
+            return JsonResponse({"result": "removed"})
         else:
             FavoriteEvent.objects.create(
                 user=coop_user,
@@ -171,7 +180,7 @@ def save_favorite(request):
                 venue_city=request.POST.get("venue_city", ""),
                 venue_state=request.POST.get("venue_state", ""),
             )
-        return JsonResponse({"result": "success"})
+        return JsonResponse({"result": "favorited"})
     except Exception as e:
         return JsonResponse({"result": str(e)})
     #https://docs.djangoproject.com/en/6.1/ref/models/querysets/
