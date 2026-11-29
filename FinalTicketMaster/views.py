@@ -17,13 +17,13 @@ WORDS = [
     "SOFTWARE", "GOLDEN", "KEYWORD", "ILLUSION", "runner", "greeter", "jolly", "raiders", "sky", "fields", "airplane",
     "central", "network", "computers", "security", "internet", "freedom", "union", "matrix"
 ]
-@login_required
+
 def build_id():
     set_main = string.ascii_letters + string.digits
     set_a = ''.join(random.choices(set_main, k=4))
     set_b = ''.join(random.choices(set_main, k=4))
     return f"{set_a}-{set_b}"
-@login_required
+
 def build_passphrase():
     return '-'.join(random.choices(WORDS, k=4))
 
@@ -134,12 +134,17 @@ def call_api(request, city, genre):
             else:
                 formatted_date = "No Date Available"
                 formatted_time = "No Time Available"
-            coop_user = Coop.objects.get(email=request.user.email)
-            existing = FavoriteEvent.objects.filter(user=coop_user, url=event["url"])
-            if not existing.exists():
-                favorited_before = "Add to Favorites"
-            else:
-                favorited_before = "Remove From Favorites"
+            favorited_before = None
+            if request.user.is_authenticated:
+                coop_user = Coop.objects.filter(email=request.user.email).first()
+
+                if coop_user:
+                    existing = FavoriteEvent.objects.filter(user=coop_user, url=event["url"])
+
+                    if existing.exists():
+                        favorited_before = "Remove From Favorites"
+                    else:
+                        favorited_before = "Add to Favorites"
             events_arr.append({
                 "name": event["name"],
                 "url": event["url"],

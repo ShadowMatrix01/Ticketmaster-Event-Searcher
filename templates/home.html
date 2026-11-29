@@ -13,7 +13,7 @@
         <span class="avatar avatar-xl"> <!-- https://getbootstrap.com/docs/6.0/components/avatar/ -->
             <img src="{{ accounts.google.0.extra_data.picture }}" alt="Profile picture">
         </span>
-        <p>Your email is {{ user.email }}.</p>
+        <p>Click on any tab above to begin your journey!.</p>
     {% else %}
         <h1 class="fw-bold display-4 mb-3">Ticketmaster Event Finder - Guest Mode</h1>
         <p class="lead">Search upcoming events in Guest Mode via <em>Regular Event Search</em>, or sign in with Google to create groups and collaborate with friends.</p>
@@ -25,33 +25,194 @@
 {% load socialaccount %}
 {% get_social_accounts user as accounts %}
 {% if not accounts.google %}
-        <div class="container my-4">
-        <div class="accordion" id="homeAccordion">
-            <div class="accordion-item">
-                <h2 class="accordion-header">
-                    <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">
-                        About Ticketmaster Event Finder
-                    </button>
-                </h2>
-                <div id="collapseOne" class="accordion-collapse collapse show" data-bs-parent="#homeAccordion">
-                    <div class="accordion-body"> Ticketmaster Event Finder is the evolution and spiritual successor to <em>Event Finder Search</em>, with a universal and more practical approach to implementing TicketMaster's Discovery API.
-                        Examples of this include a cleaner UI, faster load times for events, and most importantly, standard responsive web design practices.
-                    </div>
+
+<div class="container my-4">
+    <div class="accordion" id="homeAccordion">
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#collapseOne" aria-expanded="true" aria-controls="collapseOne">
+                    About TicketMaster Event Finder
+                </button>
+            </h2>
+            <div id="collapseOne" class="accordion-collapse collapse show" data-bs-parent="#homeAccordion">
+                <div class="accordion-body">
+                    TicketMaster Event Finder is the evolution and spiritual successor to
+                    <em>Event Finder Search</em>, with a universal and more practical approach
+                    to implementing Ticketmaster's Discovery API.
+                    Examples include a cleaner UI, faster event loading times, and, most
+                    importantly, standard responsive web design practices.
                 </div>
             </div>
-            <div class="accordion-item">
-                <h2 class="accordion-header">
-                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">Tools in Use
-                    </button>
-                </h2>
-                <div id="collapseTwo" class="accordion-collapse collapse" data-bs-parent="#homeAccordion">
-                    <div class="accordion-body"> Django, Ticketmaster Discovery API, Boostrap v5.3.8, HTML, CSS, JQuery v4.0.0, Google OAuth, db.sqlite3, Python, and  (Azure App Services or AWS or PythonAnywhere).
+        </div>
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#collapseTwo" aria-expanded="false" aria-controls="collapseTwo">
+                    Tools in Use
+                </button>
+            </h2>
+            <div id="collapseTwo" class="accordion-collapse collapse" data-bs-parent="#homeAccordion">
+                <div class="accordion-body">
+                    Django, Ticketmaster Discovery API, Bootstrap 5.3.8, HTML, CSS,
+                    jQuery 4.0.0, Google OAuth, SQLite, and Python.
+                </div>
+            </div>
+        </div>
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#collapseThree" aria-expanded="false" aria-controls="collapseThree">
+                    Terms of Service
+                </button>
+            </h2>
+            <div id="collapseThree" class="accordion-collapse collapse" data-bs-parent="#homeAccordion">
+                <div class="accordion-body">
+                    <h4>Terms of Service</h4>
+                    <p><strong>Last Updated:</strong> November 29, 2026</p>
 
-                    </div>
+                    <p>Welcome to TicketMaster Event Finder. By accessing or using this application,
+                    you agree to the following Terms of Service. If you do not agree, please do not
+                    use the application.</p>
+
+                    <h5>1. Use of the Application</h5>
+                    <p>TicketMaster Event Finder allows users to search for events, save favorite
+                    events, and create or join groups to coordinate with others.</p>
+
+                    <p>You agree to use the application responsibly and not to:</p>
+                    <ul>
+                        <li>Use the application for unlawful purposes.</li>
+                        <li>Attempt to access another user's account or information without permission.</li>
+                        <li>Disrupt, damage, or interfere with the application's functionality.</li>
+                        <li>Submit false or misleading information.</li>
+                    </ul>
+
+                    <h5>2. Google Authentication</h5>
+                    <p>This application uses Google authentication for account access. By signing in,
+                    you acknowledge that authentication is handled through Google and that your use
+                    of Google's services is also subject to Google's Terms of Service.</p>
+                    <p>You are responsible for maintaining the security of your Google account.</p>
+
+                    <h5>3. Third-Party Services</h5>
+                    <p>Event information may be provided through third-party services, including the
+                    Ticketmaster API. We do not guarantee the accuracy, availability, or completeness
+                    of third-party information.</p>
+                    <p>Your use of third-party services may be subject to their own terms and policies.</p>
+
+                    <h5>4. User Data and Accounts</h5>
+                    <p>You are responsible for the information associated with your account and any
+                    activity performed through it. We reserve the right to restrict access to the
+                    application if these Terms are violated.</p>
+
+                    <h5>5. Availability and Changes</h5>
+                    <p>We may modify, suspend, or discontinue features of the application at any time.
+                    We do not guarantee uninterrupted availability.</p>
+
+                    <h5>6. Disclaimer</h5>
+                    <p>The application is provided "as is" without warranties of any kind. We are not
+                    responsible for inaccuracies in third-party event listings, event cancellations,
+                    or changes made by event organizers.</p>
+
+                    <h5>7. Changes to These Terms</h5>
+                    <p>We may update these Terms of Service from time to time. Continued use of the
+                    application after changes are published constitutes acceptance of the updated terms.</p>
+
+                    <h5>8. Contact</h5>
+                    <p>For questions regarding these Terms, contact:</p>
+                    <p>
+                        <strong>Jhan Gomez</strong><br>
+                        <strong><a href="mailto:jhan.gomez.cs@gmail.com">jhan.gomez.cs@gmail.com</a></strong>
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#collapseFour" aria-expanded="false" aria-controls="collapseFour">
+                    Privacy Policy
+                </button>
+            </h2>
+            <div id="collapseFour" class="accordion-collapse collapse" data-bs-parent="#homeAccordion">
+                <div class="accordion-body">
+                    <h4>Privacy Policy</h4>
+                    <p><strong>Last Updated:</strong> November 29, 2026</p>
+
+                    <p>TicketMaster Event Finder respects your privacy. This Privacy Policy explains
+                    what information may be collected, how it is used, and how it is handled when
+                    you use the application.</p>
+
+                    <h5>1. Information We Collect</h5>
+                    <p>When you use the application, we may collect or process the following information:</p>
+                    <ul>
+                        <li><strong>Google Account Information:</strong> Your name, email address,
+                        and profile information made available through Google authentication.</li>
+                        <li><strong>Favorite Events:</strong> Events you choose to save to your account.</li>
+                        <li><strong>Group Information:</strong> Information associated with groups
+                        you create or join, including group identifiers and passphrases.</li>
+                        <li><strong>Usage Information:</strong> Information necessary for the
+                        application to function, such as requests and interactions with its features.</li>
+                    </ul>
+
+                    <h5>2. How We Use Your Information</h5>
+                    <p>Information collected through the application is used to:</p>
+                    <ul>
+                        <li>Authenticate users and manage account access.</li>
+                        <li>Provide event-search functionality.</li>
+                        <li>Save and retrieve favorite events.</li>
+                        <li>Create and manage groups.</li>
+                        <li>Maintain and improve the application's functionality.</li>
+                    </ul>
+                    <p>We do not sell your personal information.</p>
+
+                    <h5>3. Google Authentication</h5>
+                    <p>We use Google authentication to allow users to sign in. When you authenticate,
+                    Google may provide information such as your name, email address, and profile
+                    information based on the permissions you authorize.</p>
+                    <p>Your use of Google authentication is also subject to Google's Privacy Policy.</p>
+
+                    <h5>4. Third-Party Services</h5>
+                    <p>The application may interact with third-party services, including:</p>
+                    <ul>
+                        <li><strong>Google:</strong> Used for authentication.</li>
+                        <li><strong>Ticketmaster:</strong> Used to retrieve event information.</li>
+                    </ul>
+                    <p>These services may process information according to their own privacy policies.
+                    We encourage users to review those policies.</p>
+
+                    <h5>5. Data Storage and Security</h5>
+                    <p>Information associated with your account and application activity may be stored
+                    in the application's database.</p>
+                    <p>We take reasonable steps to protect stored information. However, no method of
+                    electronic storage or transmission is completely secure, and we cannot guarantee
+                    absolute security.</p>
+
+                    <h5>6. Data Sharing</h5>
+                    <p>We do not sell or rent personal information. Information may be processed by
+                    third-party services when necessary to provide application functionality or when
+                    required by law.</p>
+
+                    <h5>7. Data Retention and Deletion</h5>
+                    <p>Information may be retained for as long as necessary to provide the application's
+                    features and maintain its records.</p>
+                    <p>For questions or requests regarding your personal information, including
+                    deletion, contact the application administrator.</p>
+
+                    <h5>8. Changes to This Policy</h5>
+                    <p>This Privacy Policy may be updated periodically. Changes will be reflected
+                    by updating the date at the top of this document.</p>
+
+                    <h5>9. Contact</h5>
+                    <p>For questions or concerns regarding this Privacy Policy, contact:</p>
+                    <p>
+                        <strong>Jhan Gomez</strong><br>
+                        <strong><a href="mailto:jhan.gomez.cs@gmail.com">jhan.gomez.cs@gmail.com</a></strong>
+                    </p>
                 </div>
             </div>
         </div>
     </div>
+</div>
     <div class="container text-center py-4">
         <!--https://stackoverflow.com/questions/70059779/django-allauth-url-for-google-login-->
         <!-- https://developers.google.com/identity/branding-guidelines -->
@@ -61,7 +222,7 @@
                     I agree to be bound by the Terms of Service
                 </label>
                 <small class="form-text text-body-secondary d-block">
-                    By proceeding, you acknowledge and agree that your account information and usage data may be processed in accordance with both our Terms of Service and Google's Terms of Service.
+                    By proceeding, you acknowledge and agree that your account information and usage data may be processed in accordance with both our Terms of Service, TicketMaster's Terms of Service, and Google's Terms of Service.
                 </small>
             </div>
             <div class="form-check text-start">
@@ -70,7 +231,7 @@
                     I acknowledge that I have read and understood the Privacy Policy
                 </label>
                 <small class="form-text text-body-secondary d-block">
-                    By continuing, you consent to the collection, storage, and processing of personal data as described in our Privacy Policy and Google's Privacy Policy.
+                   By proceeding, you acknowledge and agree that your use of this application is subject to our Terms of Service. You also acknowledge that your account information and usage data may be processed by third-party services, including Google and Ticketmaster, in accordance with their respective Terms of Service and Privacy Policies.
                 </small>
             </div>
         <div class="text-center mt-4">
@@ -112,7 +273,7 @@
                     </button>
                 </h2>
                 <div id="collapseTwo" class="accordion-collapse collapse" data-bs-parent="#homeAccordion">
-                    <div class="accordion-body"> Django, Ticketmaster Discovery API, Boostrap v5.3.8, HTML, CSS, JQuery v4.0.0, Google OAuth, db.sqlite3, Python, and  (Azure App Services or AWS or PythonAnywhere).
+                    <div class="accordion-body"> Django, Ticketmaster Discovery API, Boostrap v5.3.8, HTML, CSS, JQuery v4.0.0, Google OAuth, db.sqlite3, Python, and PythonAnywhere.
 
                     </div>
                 </div>

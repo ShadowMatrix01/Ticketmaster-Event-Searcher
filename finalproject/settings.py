@@ -27,9 +27,10 @@ TICKETMASTER_API_KEY = os.getenv("TICKETMASTER_API_KEY")
 SECRET_KEY = os.getenv("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = False
+DEBUG = True
 
-ALLOWED_HOSTS = ["shadowmatrix6996.pythonanywhere.com"]
+ALLOWED_HOSTS = ["shadowmatrix6996.pythonanywhere.com", "localhost", "127.0.0.1", "[::1]"]
+INSTALLED_APPS = []
 
 
 # Application definition
@@ -71,8 +72,11 @@ AUTHENTICATION_BACKENDS = [
     "django.contrib.auth.backends.ModelBackend",
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
-LOGIN_REDIRECT_URL = "/search/"
-LOGOUT_REDIRECT_URL = "/search/"
+LOGIN_REDIRECT_URL = "/"
+LOGOUT_REDIRECT_URL = "/"
+ACCOUNT_EMAIL_VERIFICATION = 'none'
+SOCIALACCOUNT_ONLY = True
+SOCIALACCOUNT_AUTO_SIGNUP = True
 SOCIALACCOUNT_PROVIDERS = {
     "google": {
         "SCOPE": ["profile", "email"],
@@ -145,9 +149,9 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
-STATIC_URL = 'static/'
-#STATICFILES_DIRS = [BASE_DIR / 'FinalTicketMaster' / 'static']
-STATIC_ROOT = BASE_DIR / 'FinalTicketMaster' / 'static'
+STATIC_URL = '/static/'
+STATICFILES_DIRS = [BASE_DIR / 'FinalTicketMaster' / 'static']
+#STATIC_ROOT = BASE_DIR / 'FinalTicketMaster' / 'static'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
