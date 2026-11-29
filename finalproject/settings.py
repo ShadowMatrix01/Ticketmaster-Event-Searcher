@@ -147,7 +147,7 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 #STATICFILES_DIRS = [BASE_DIR / 'FinalTicketMaster' / 'static']
-STATIC_ROOT = [BASE_DIR / 'FinalTicketMaster' / 'static']
+STATIC_ROOT = BASE_DIR / 'FinalTicketMaster' / 'static'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
