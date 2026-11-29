@@ -14,10 +14,10 @@ from pathlib import Path
 #https://dev.to/earthcomfy/django-how-to-keep-secrets-safe-with-python-dotenv-5811
 import os
 from dotenv import load_dotenv
+BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv()
 TICKETMASTER_API_KEY = os.getenv("TICKETMASTER_API_KEY")
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
-BASE_DIR = Path(__file__).resolve().parent.parent
+# Build paths inside the project like this: BASE_DIR / 'subdir'
 
 
 # Quick-start development settings - unsuitable for production
