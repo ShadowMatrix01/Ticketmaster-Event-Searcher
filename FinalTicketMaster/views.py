@@ -41,7 +41,11 @@ def generate_group_id(request):
         return JsonResponse({'error': 'Google email is required.'}, status=400)
 
     if Coop.objects.filter(email__iexact=email).exists():
-        return JsonResponse({'error': 'Email already exists.'}, status=400)
+        coop = Coop.objects.filter(email__iexact=email).first()
+        return JsonResponse({'special': 'exists',
+        'group_id': coop.special_group_id,
+        'passphrase': coop.special_group_passphrase,
+        })
 
     while True:
         id_temp = build_id()

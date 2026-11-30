@@ -144,10 +144,15 @@ function callDbGenerate() {
             csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
         },
         success: function (data) {
-            $('#groupCreatedResult').html(
-                `GROUP ID: <b>${data.group_id}</b> <br> PASSPHRASE: <b>${data.passphrase}</b>`
-
-            );
+            if (data.special === 'exists') {
+                $('#groupCreatedResult').html(
+                    `<em>Please exit your current group to generate a new group. </em> <br> Current Group Information <br> GROUP ID: <b>${data.group_id}</b> <br> PASSPHRASE: <b>${data.passphrase}</b>`
+                );
+            } else {
+                $('#groupCreatedResult').html(
+                    `GROUP ID: <b>${data.group_id}</b> <br> PASSPHRASE: <b>${data.passphrase}</b>`
+                );
+            }
         },
         error: function (xhr) {
             $('#invalidNames').append(`<p class="p-3">Sorry, but the request failed. Status: ${xhr.responseText}</p>`)
