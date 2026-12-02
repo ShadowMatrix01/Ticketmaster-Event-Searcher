@@ -21,6 +21,43 @@ $(document).ready(function () {
         );
         toast.show();
     }
+    function updateSelectedEventCount() {
+        const checkedCount = $('.pack-event-checkbox:checked').length;
+        $('#selected-event-count').text(`Selected: ${checkedCount} / 10`);
+    }
+
+    function filterPackEvents() {
+        const ownerEmail = $('#pack-owner-id option:selected').data('email');
+        if (!ownerEmail) {
+            return;
+        }
+        const items = $('.pack-event-item');
+        for (let i = 0; i < items.length; i++) {
+            const item = $(items[i]);
+            const checkbox = item.find('.pack-event-checkbox');
+            checkbox[0].checked = false;
+
+            if (item.data('owner-email') === ownerEmail) {
+                item.show();
+            } else {
+                item.hide();
+            }
+        }
+        updateSelectedEventCount();
+    }
+
+    $(document).on('change', '#pack-owner-id', filterPackEvents);
+    $(document).on('change', '.pack-event-checkbox', function () {
+    const checkedBoxes = $('.pack-event-checkbox:checked');
+        if (checkedBoxes.length > 10) {
+            this.checked = false;
+            alert('You can select up to 10 events.');
+        }
+        updateSelectedEventCount();
+    });
+    if ($('#pack-owner-id').length) {
+        filterPackEvents();
+    }
     $(document).on('submit', '.favoritedForm', function(event) {
             event.preventDefault();
             const form = $(this);
@@ -56,6 +93,9 @@ $(document).ready(function () {
                 }
             });
         });
+    if ($('#trivia-box').length) {
+        pollTriviaState();
+    }
 });
 let genre = null
 let city = null
@@ -223,3 +263,133 @@ function save_favorite(event) {
         }
     });
 }
+let secondsLeft = 0;
+
+function getTriviaGroupId() {
+    return $('#trivia-box').data('group-id') || null;
+}
+
+function renderTrivia(data) {
+    const scoreboardList = $('#trivia-scoreboard');
+    if (scoreboardList.length && data.members) {
+        const scoreItems = [];
+        for (let i = 0; i < data.members.length; i++) {
+            const m = data.members[i];
+            scoreItems.push(`<li>${m.first_name} — ${m.score} pts</li>`);
+        }
+        scoreboardList.html(scoreItems.join(''));
+    }
+    secondsLeft = data.seconds_left ?? 0;
+    $('#trivia-timer').text(`${secondsLeft}s`);
+    const currentRound = data.current_round ?? 0;
+    const totalRounds = data.total_rounds ?? 0;
+    $('#trivia-round').text(`Round ${currentRound}/${totalRounds}`);
+    if (data.phase === 'lobby') {
+        $('#trivia-box').html('<p>Waiting for host to start a trivia matchup...</p>');
+    } else if (data.phase === 'finished') {
+        const topThree = data.top_three || [];
+        const listItems = [];
+        for (let i = 0; i < topThree.length; i++) {
+            const m = topThree[i];
+            listItems.push(`<li>${m.first_name} — ${m.score} pts</li>`);
+        }
+        const top3 = listItems.join('');
+        $('#trivia-box').html(`<h4>Matchup Over — Top 3</h4><ol>${top3}</ol>`);
+    } else {
+        const options = data.options || [];
+        const buttonList = [];
+        for (let i = 0; i < options.length; i++) {
+            const opt = options[i];
+            buttonList.push(`<button class="btn btn-primary pick-btn" data-id="${opt.id}">${opt.name}</button>`);
+        }
+        const btns = buttonList.join(' ');
+        $('#trivia-box').html(`
+            <p>Selected pack: <strong>${data.pack_owner_name}</strong></p>
+            <div>${btns}</div>
+        `);
+    }
+}
+
+function pollTriviaState() {
+    const groupId = getTriviaGroupId();
+    if (!groupId) {
+        return;
+    }
+    $.ajax({
+        type: "GET",
+        url: `/api/trivia/${groupId}/state/`,
+        dataType: "json",
+        success: function (data) {
+            renderTrivia(data);
+        },
+        error: function (xhr, status, err) {
+            console.error("Failed to sync trivia state:", status, err);
+        },
+        complete: function () {
+            setTimeout(pollTriviaState, 1200);
+        }
+    });
+}
+
+$(document).on('click', '#start-trivia-btn', function () {
+    const groupId = getTriviaGroupId();
+    const checkedBoxes = $('.pack-event-checkbox:checked');
+    const eventIds = [];
+    for (let i = 0; i < checkedBoxes.length && eventIds.length < 10; i++) {
+        eventIds.push($(checkedBoxes[i]).val());
+    }
+    $.ajax({
+        type: "POST",
+        url: `/api/trivia/${groupId}/start/`,
+        dataType: "json",
+        data: {
+            pack_owner_id: $('#pack-owner-id').val(),
+            'event_ids[]': eventIds,
+            csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
+        },
+        success: function (data) {
+            if (data.ok) {
+                pollTriviaState();
+            } else if (data.error) {
+                alert(data.error);
+            }
+        },
+        error: function (xhr) {
+            const msg = xhr.responseJSON?.error || `Request failed (${xhr.status})`;
+            alert(msg);
+        }
+    });
+});
+
+$(document).on('click', '.pick-btn', function () {
+    const groupId = getTriviaGroupId();
+    $.ajax({
+        type: "POST",
+        url: `/api/trivia/${groupId}/pick/`,
+        dataType: "json",
+        data: {
+            event_id: $(this).data('id'),
+            csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
+        },
+        success: function (data) {
+            if (data.ok) {
+                $('.pick-btn').prop('disabled', true);
+                pollTriviaState();
+            } else if (data.error) {
+                alert(data.error);
+            }
+        },
+        error: function (xhr) {
+            const msg = xhr.responseJSON?.error || `Request failed (${xhr.status})`;
+            alert(msg);
+        }
+    });
+});
+//This is not perfect, but it is the only feasible solution that could be made without requiring a hyper-expensive
+//server
+setInterval(() => {
+    if (secondsLeft > 0) {
+        secondsLeft -= 1;
+        $('#trivia-timer').text(`${secondsLeft}s`);
+    }
+}, 1000);

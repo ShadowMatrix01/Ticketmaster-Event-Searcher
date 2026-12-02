@@ -1,0 +1,70 @@
+{% extends "ticketmaster.html" %}
+
+{% block title %}Trivia Mode{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    {% csrf_token %}
+
+    <div class="d-flex justify-content-between align-items-center mb-3 text-white">
+        <h2>Trivia Mode</h2>
+        <div class="d-flex gap-3">
+            <div id="trivia-round" class="me-3">Round 0/0</div>
+            <div>Time Left: <strong id="trivia-timer">0s</strong></div>
+        </div>
+    </div>
+
+    {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+    {% else %}
+        {% if is_host %}
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="row g-2">
+                    <div class="col-md-4">
+                        <select id="pack-owner-id" class="form-select">
+                            {% for m in members %}
+                                <option value="{{ m.id }}" data-email="{{ m.email }}">{{ m.first_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                   <div class="col-md-6">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label mb-0">Pick up to 10 events from pack</label>
+                            <small id="selected-event-count" class="text-muted">Selected: 0 / 10</small>
+                        </div>
+                        <div id="pack-events-list" class="border rounded p-2" style="max-height: 180px; overflow-y: auto;">
+                            {% for f in favorites %}
+                                <div class="form-check pack-event-item" data-owner-email="{{ f.user_id }}">
+                                    <input class="form-check-input pack-event-checkbox" type="checkbox" value="{{ f.id }}" id="event-opt-{{ f.id }}">
+                                    <label class="form-check-label" for="event-opt-{{ f.id }}">{{ f.name }}</label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" id="start-trivia-btn" class="btn btn-primary w-100">Start</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="card">
+            <div class="card-body" id="trivia-box" data-group-id="{{ group_id }}">
+                <p>Waiting for host to start a trivia matchup...</p>
+            </div>
+        </div>
+        <div class="card mt-3">
+        <div class="card-body">
+            <h5>Group Scores</h5>
+            <ul id="trivia-scoreboard" class="mb-0">
+                {% for m in members %}
+                    <li>{{ m.first_name }} — {{ m.score }} pts</li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

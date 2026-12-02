@@ -30,4 +30,9 @@ urlpatterns = [
     path('api/create-group/', views.generate_group_id, name='create_group'),
     path('join-group/', views.get_data, name='join_group'),
     path('api/<str:city>/<str:genre>', views.call_api, name='call_api'),
+    path("api/room/<str:group_id>/state/", views.room_state, name="room_state"),
+    path("api/trivia/<str:group_id>/state/", views.trivia_state, name="trivia_state"),
+    path("api/trivia/<str:group_id>/start/", views.start_trivia_turn, name="start_trivia_turn"),
+    path("api/trivia/<str:group_id>/pick/", views.submit_trivia_pick, name="submit_trivia_pick"),
+    path("trivia/", views.trivia_page, name="trivia_page"),
 ]

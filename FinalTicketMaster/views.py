@@ -1,23 +1,126 @@
-from django.shortcuts import render, get_object_or_404
-from django.http import JsonResponse
-from .models import Coop, FavoriteEvent
+from datetime import datetime, timedelta
+import io
 import random
 import string
-import requests
-from django.views.decorators.http import require_POST
-from django.contrib.auth.decorators import login_required #https://docs.djangoproject.com/en/6.1/topics/auth/default/
-from datetime import datetime
 from django.conf import settings
-import io
-from django.http import FileResponse
+from django.contrib.auth.decorators import login_required
+from django.http import FileResponse, JsonResponse
+from django.shortcuts import get_object_or_404, render
+from django.utils import timezone
+from django.views.decorators.http import require_GET, require_POST
 from reportlab.pdfgen import canvas
+import requests
+from .models import (
+    Coop,
+    FavoriteEvent,
+    GameSession,
+    PoolEvent,
+    RoundVote,
+    TriviaPick,
+    TriviaRank,
+    TriviaSession,
+)
 #https://stackoverflow.com/questions/2257441/random-string-generation-with-upper-case-letters-and-digits
 WORDS = [
     "HELLO", "SALUTE", "BRAVO", "MAGENTA", "EMBER", "FLAME", "MAGICAL", "WORDS", "PROGRAMMING",
     "SOFTWARE", "GOLDEN", "KEYWORD", "ILLUSION", "runner", "greeter", "jolly", "raiders", "sky", "fields", "airplane",
     "central", "network", "computers", "security", "internet", "freedom", "union", "matrix"
 ]
+COUNTDOWN_SECONDS = 10
+VOTING_ROUND_SECONDS = 150
+TRIVIA_ROUND_SECONDS = 60
+def check_state(session):
+    now = timezone.now()
+    changed = False
+    while session.phase_ends_at and now >= session.phase_ends_at:
+          if session.phase == "countdown":
+              session.phase = "active"
+              duration = (
+                  TRIVIA_ROUND_SECONDS if session.mode == "trivia" else VOTING_ROUND_SECONDS
+              )
+              session.phase_ends_at = now + timedelta(seconds=duration)
+              changed = True
+          elif session.phase == "active":
+              if session.current_round < session.total_rounds:
+                  session.current_round += 1
+                  session.phase = "countdown"
+                  session.phase_ends_at = now + timedelta(seconds=COUNTDOWN_SECONDS)
+              else:
+                  session.phase = "finished"
+                  session.phase_ends_at = None
+              changed = True
+    if changed:
+        session.save()
+@require_GET
+def room_state(request, group_id):
+    if not request.user.is_authenticated or not request.user.email:
+        return JsonResponse({"error": "Authentication required."}, status=401)
 
+    coop = Coop.objects.filter(email__iexact=request.user.email).first()
+    if not coop or coop.joined_group_id != group_id:
+        return JsonResponse({"error": "Not a member of this group."}, status=403)
+
+    try:
+        session = GameSession.objects.select_related(
+            "host", "active_trivia_pack_owner"
+        ).get(group_id=group_id)
+    except GameSession.DoesNotExist:
+        return JsonResponse({"error": "Active game session not found."}, status=404)
+
+    check_state(session)
+    now = timezone.now()
+    seconds_left = 0
+    if session.phase_ends_at:
+        seconds_left = max(0, int((session.phase_ends_at - now).total_seconds()))
+
+    members = group_members(group_id)
+    active_events = list(
+        PoolEvent.objects.filter(session=session, is_expired=False)
+        .select_related("favorite_event", "submitted_by")
+        .values(
+            "id",
+            "favorite_event__name",
+            "favorite_event__url",
+            "submitted_by__first_name",
+        )
+    )
+    round_votes = list(
+        RoundVote.objects.filter(session=session, round_number=session.current_round)
+        .values("pool_event_id", "vote_yes")
+    )
+
+    trivia_matchup = []
+    trivia_owner = None
+    if session.mode == "trivia" and session.active_trivia_pack_owner:
+        trivia_owner = session.active_trivia_pack_owner.first_name
+        ranks = list(
+            TriviaRank.objects.filter(
+                session=session, user=session.active_trivia_pack_owner
+            )
+            .select_related("favorite_event")
+            .order_by("rank")[:2]
+        )
+        for r in ranks:
+            trivia_matchup.append({
+                "id": r.favorite_event.id,
+                "name": r.favorite_event.name,
+                "rank": r.rank,
+            })
+
+    return JsonResponse({
+        "group_id": group_id,
+        "mode": session.mode,
+        "phase": session.phase,
+        "current_round": session.current_round,
+        "total_rounds": session.total_rounds,
+        "seconds_left": seconds_left,
+        "members": members,
+        "top_three": members[:3],
+        "active_events": active_events,
+        "round_votes": round_votes,
+        "trivia_owner": trivia_owner,
+        "trivia_matchup": trivia_matchup,
+    })
 def build_id():
     set_main = string.ascii_letters + string.digits
     set_a = ''.join(random.choices(set_main, k=4))
@@ -26,6 +129,159 @@ def build_id():
 
 def build_passphrase():
     return '-'.join(random.choices(WORDS, k=4))
+
+def get_coop(request):
+    if not request.user.is_authenticated or not request.user.email:
+       return None
+    return Coop.objects.filter(email__iexact=request.user.email).first()
+def group_members(group_id):
+    return list(
+        Coop.objects.filter(joined_group_id=group_id)
+        .order_by("-score", "first_name")
+        .values("id", "first_name", "last_name", "email", "score")
+    )
+@require_POST
+def start_trivia_turn(request, group_id):
+    coop = get_coop(request)
+    if not coop or coop.special_group_id != group_id:
+        return JsonResponse({"error": "Only the group host can start trivia."}, status=403)
+
+    if Coop.objects.filter(joined_group_id=group_id).count() > 6:
+        return JsonResponse({"error": "Group cannot exceed 6 members."}, status=400)
+
+    pack_owner_id = request.POST.get("pack_owner_id")
+    raw_ids = request.POST.getlist("event_ids[]")
+
+    pack_owner = Coop.objects.filter(id=pack_owner_id, joined_group_id=group_id).first()
+    if not pack_owner:
+        return JsonResponse({"error": "Selected pack user is not in this group."}, status=400)
+
+    owner_favorites = FavoriteEvent.objects.filter(user=pack_owner)
+    if owner_favorites.count() < 10:
+        return JsonResponse(
+            {"error": "Selected user needs at least 10 favorite events for trivia."},
+            status=400,
+        )
+    raw_event_ids = request.POST.getlist("event_ids[]")
+    selected_event_ids = []
+
+    for raw_event_id in raw_event_ids:
+        try:
+            event_id = int(raw_event_id)
+        except Exception:
+            continue
+        if event_id not in selected_event_ids and owner_favorites.filter(id=event_id).exists():
+            selected_event_ids.append(event_id)
+    if len(selected_event_ids) > 10:
+        selected_event_ids = selected_event_ids[:10]
+
+    if len(selected_event_ids) < 2:
+        return JsonResponse({"error": "Select at least 2 events from the pack."}, status=400)
+
+    session, _ = TriviaSession.objects.update_or_create(
+        group_id=group_id,
+        defaults={
+            "host": coop,
+            "pack_owner": pack_owner,
+            "phase": "active",
+            "ends_at": timezone.now() + timedelta(seconds=TRIVIA_ROUND_SECONDS),
+            "event_ids": selected_event_ids,
+            "round_index": 0,
+            "event_a_id": selected_event_ids[0],
+            "event_b_id": selected_event_ids[1],
+        },
+    )
+    TriviaPick.objects.filter(session=session).delete()
+
+    return JsonResponse({
+        "ok": True,
+        "round_index": 0,
+        "total_events": len(selected_event_ids),
+    })
+@require_POST
+def submit_trivia_pick(request, group_id):
+    coop = get_coop(request)
+    if not coop or coop.joined_group_id != group_id:
+        return JsonResponse({"error": "Not in this group."}, status=403)
+
+    session = TriviaSession.objects.filter(group_id=group_id).first()
+    if not session or session.phase != "active":
+        return JsonResponse({"error": "Trivia round is not active."}, status=400)
+
+    if session.ends_at and timezone.now() >= session.ends_at:
+        session.phase = "finished"
+        session.save(update_fields=["phase"])
+        return JsonResponse({"error": "Time is up for this matchup."}, status=400)
+
+    chosen_id = request.POST.get("event_id")
+    if str(chosen_id) not in {str(session.event_a_id), str(session.event_b_id)}:
+        return JsonResponse({"error": "Invalid event choice."}, status=400)
+
+    if TriviaPick.objects.filter(session=session, player=coop).exists():
+        return JsonResponse({"error": "You already voted on this matchup."}, status=400)
+
+    TriviaPick.objects.create(
+        session=session,
+        player=coop,
+        chosen_event_id=chosen_id,
+    )
+    coop.score += 10
+    coop.save(update_fields=["score"])
+
+    return JsonResponse({"ok": True, "score": coop.score})
+@require_GET
+def trivia_state(request, group_id):
+    coop = get_coop(request)
+    if not coop or coop.joined_group_id != group_id:
+        return JsonResponse({"error": "Not in this group."}, status=403)
+
+    session = TriviaSession.objects.select_related("pack_owner", "event_a", "event_b").filter(
+        group_id=group_id
+    ).first()
+    if not session:
+        return JsonResponse({"phase": "lobby", "seconds_left": 0, "top_three": group_members(group_id)[:3]})
+    seconds_left = 0
+    if session.ends_at:
+        now = timezone.now()
+        seconds_left = max(0, int((session.ends_at - now).total_seconds()))
+        if seconds_left == 0 and session.phase == "active":
+            next_index = session.round_index + 2
+            event_ids = session.event_ids or []
+            if next_index + 1 < len(event_ids):
+                session.round_index = next_index
+                session.event_a_id = event_ids[next_index]
+                session.event_b_id = event_ids[next_index + 1]
+                session.ends_at = now + timedelta(seconds=TRIVIA_ROUND_SECONDS)
+                session.save(update_fields=["round_index", "event_a", "event_b", "ends_at"])
+                TriviaPick.objects.filter(session=session).delete()
+                seconds_left = TRIVIA_ROUND_SECONDS
+            else:
+                session.phase = "finished"
+                session.save(update_fields=["phase"])
+    members = group_members(group_id)
+    options = []
+    if session.event_a and session.event_b:
+        options = [
+            {"id": session.event_a.id, "name": session.event_a.name},
+            {"id": session.event_b.id, "name": session.event_b.name},
+        ]
+    event_ids = session.event_ids or []
+    total_rounds = len(event_ids) // 2
+    current_round = 0
+    if session.phase == "active" and total_rounds > 0:
+        current_round = (session.round_index // 2) + 1
+    elif session.phase == "finished" and total_rounds > 0:
+        current_round = total_rounds
+    return JsonResponse({
+        "phase": session.phase,
+        "seconds_left": seconds_left,
+        "pack_owner_name": session.pack_owner.first_name if session.pack_owner else None,
+        "options": options,
+        "top_three": members[:3],
+        "members": members,
+        "current_round": current_round,
+        "total_rounds": total_rounds
+    })
 
 @login_required
 @require_POST
@@ -70,19 +326,33 @@ def generate_group_id(request):
         'passphrase': coop.special_group_passphrase,
     })
 
-@require_POST #To prevent people trying to get passphrase
+#To prevent people trying to get passphrase
 #https://docs.djangoproject.com/en/6.1/topics/http/decorators/
 @login_required
+@require_POST
 def get_data(request):
-    if request.method == 'POST':
-       group_id = request.POST.get('id', '').strip()
-       coop = get_object_or_404(Coop, joined_group_id=group_id)
-       passphrase = request.POST.get('passphrase', '')
-       if passphrase == coop.special_group_passphrase:
-           return JsonResponse({
-               'success': True,
-               'message': 'You have successfully joined!'
-           })
+    group_id = request.POST.get('id', '').strip()
+    passphrase = request.POST.get('passphrase', '')
+    host_coop = Coop.objects.filter(special_group_id=group_id).first()
+    if host_coop and passphrase == host_coop.special_group_passphrase:
+        member_count = Coop.objects.filter(joined_group_id=group_id).count()
+        joining_user, _ = Coop.objects.get_or_create(
+            email=request.user.email,
+            defaults={
+                "first_name": request.user.first_name,
+                "last_name": request.user.last_name,
+            },
+        )
+        if joining_user.joined_group_id != group_id and member_count >= 6:
+            return JsonResponse({'error': 'Group is full (maximum 6 users).'}, status=400)
+
+        joining_user.joined_group_id = group_id
+        joining_user.save(update_fields=['joined_group_id'])
+        return JsonResponse({
+            'success': True,
+            'message': 'You have successfully joined!'
+        })
+
     return JsonResponse({'error': 'Group ID or Passphrase is incorrect'})
 def main(request):
     return render(request, 'search.html')
@@ -230,3 +500,32 @@ def get_favorite_events(request):
         "is_favorites_page": True,
     }
     return render(request, "favorites.html", context)
+@login_required
+def trivia_page(request):
+    coop = get_coop(request)
+    if not coop or not coop.joined_group_id:
+        return render(request, "trivia.html", {
+            "error": "You must create or join a group before entering Trivia Mode.",
+        })
+
+    group_id = coop.joined_group_id
+    members = list(
+        Coop.objects.filter(joined_group_id=group_id)
+        .values("id", "first_name", "email", "score")
+    )
+    member_emails = []
+    for m in members:
+        member_emails.append(m["email"])
+    favorites = list(
+        FavoriteEvent.objects.filter(user__email__in=member_emails)
+        .values("id", "name", "user_id")
+    )
+    is_host = (coop.special_group_id == group_id)
+
+    return render(request, "trivia.html", {
+        "group_id": group_id,
+        "is_host": is_host,
+        "members": members,
+        "favorites": favorites,
+        "error": None,
+    })
