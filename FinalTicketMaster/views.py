@@ -225,10 +225,32 @@ def submit_trivia_pick(request, group_id):
         player=coop,
         chosen_event_id=chosen_id,
     )
-    coop.score += 10
-    coop.save(update_fields=["score"])
+    #My core logic for how the user gets points.
+    is_correct = False
+    game_session = GameSession.objects.filter(group_id=group_id).first()
+    if game_session and session.pack_owner:
+        rank_a_row = TriviaRank.objects.filter(
+            session=game_session,
+            user=session.pack_owner,
+            favorite_event_id=session.event_a_id,
+        ).first()
+        rank_b_row = TriviaRank.objects.filter(
+            session=game_session,
+            user=session.pack_owner,
+            favorite_event_id=session.event_b_id,
+        ).first()
+        #The user picks, and it is check. Set to else 999 as a trick from C
+        rank_a = rank_a_row.rank if rank_a_row else 999
+        rank_b = rank_b_row.rank if rank_b_row else 999
+        if rank_a < rank_b and str(chosen_id) == str(session.event_a_id):
+            is_correct = True
+        elif rank_b < rank_a and str(chosen_id) == str(session.event_b_id):
+            is_correct = True
+    if is_correct:
+        coop.score += 10
+        coop.save(update_fields=["score"])
 
-    return JsonResponse({"ok": True, "score": coop.score})
+    return JsonResponse({"ok": True, "correct": is_correct, "score": coop.score})
 @require_GET
 def trivia_state(request, group_id):
     coop = get_coop(request)
@@ -317,6 +339,10 @@ def generate_group_id(request):
             first_name=first_name,
             last_name=last_name,
             email=email,
+        )
+        GameSession.objects.create(
+            group_id=group_id,
+            host=coop
         )
     except Exception as e:
         return JsonResponse({'error': 'That email already exists. Please leave the active group first.'}, status=400)
@@ -409,14 +435,25 @@ def call_api(request, city, genre):
                 formatted_date = "No Date Available"
                 formatted_time = "No Time Available"
             favorited_before = None
+            saved_rank = None
             if request.user.is_authenticated:
                 coop_user = Coop.objects.filter(email=request.user.email).first()
-
                 if coop_user:
-                    existing = FavoriteEvent.objects.filter(user=coop_user, url=event["url"])
-
-                    if existing.exists():
+                    existing = FavoriteEvent.objects.filter(
+                        user=coop_user,
+                        url=event["url"]
+                    ).first()
+                    if existing:
                         favorited_before = "Remove From Favorites"
+                        game_session = GameSession.objects.filter(
+                            group_id=coop_user.joined_group_id
+                        ).first()
+                        if game_session:
+                            saved_rank = TriviaRank.objects.filter(
+                                session=game_session,
+                                user=coop_user,
+                                favorite_event=existing
+                            ).values_list("rank", flat=True).first()
                     else:
                         favorited_before = "Add to Favorites"
             events_arr.append({
@@ -429,7 +466,8 @@ def call_api(request, city, genre):
                 "addressLine": event_venue["address"]["line1"],
                 "venueCity": event_venue["city"]["name"],
                 "venueState": event_venue["state"]["name"],
-                "favorited_before": favorited_before
+                "favorited_before": favorited_before,
+                "saved_rank": saved_rank
             })
     except Exception as e:
         error = str(e)
@@ -448,27 +486,64 @@ def save_favorite(request):
         url = request.POST.get("url", "").strip()
         if not url:
             return JsonResponse({"result": "no_url"})
-        existing = FavoriteEvent.objects.filter(user=coop_user, url=url)
-        if existing.exists():
+        raw_rank = request.POST.get("raw_rank", "").strip()
+        rank_val = None
+        if raw_rank:
+            rank_val = int(raw_rank)
+            if rank_val < 1 or rank_val > 10:
+                return JsonResponse(
+                    {"error": "Rank must be between 1 and 10."},
+                    status=400
+                )
+        existing = FavoriteEvent.objects.filter(
+            user=coop_user,
+            url=url
+        ).first()
+        if existing:
+            TriviaRank.objects.filter(
+                user=coop_user,
+                favorite_event=existing
+            ).delete()
             existing.delete()
             return JsonResponse({"result": "removed"})
-        else:
-            FavoriteEvent.objects.create(
-                user=coop_user,
-                name=request.POST.get("name", ""),
-                url=url,
-                image=request.POST.get("image", ""),
-                date=request.POST.get("date", ""),
-                date_time=request.POST.get("date_time", ""),
-                venue_name=request.POST.get("venue_name", ""),
-                address_line=request.POST.get("address_line", ""),
-                venue_city=request.POST.get("venue_city", ""),
-                venue_state=request.POST.get("venue_state", ""),
-            )
+        fav_event = FavoriteEvent.objects.create(
+            user=coop_user,
+            name=request.POST.get("name", ""),
+            url=url,
+            image=request.POST.get("image", ""),
+            date=request.POST.get("date", ""),
+            date_time=request.POST.get("date_time", ""),
+            venue_name=request.POST.get("venue_name", ""),
+            address_line=request.POST.get("address_line", ""),
+            venue_city=request.POST.get("venue_city", ""),
+            venue_state=request.POST.get("venue_state", ""),
+        )
+        if rank_val is not None and coop_user.joined_group_id:
+            game_session = GameSession.objects.filter(
+                group_id=coop_user.joined_group_id
+            ).first()
+            if game_session:
+                TriviaRank.objects.filter(
+                    session=game_session,
+                    user=coop_user,
+                    favorite_event=fav_event
+                ).delete()
+                #Destructive, but necessary to avoid same rankings.
+                TriviaRank.objects.filter(
+                    session=game_session,
+                    user=coop_user,
+                    rank=rank_val
+                ).delete()
+                TriviaRank.objects.create(
+                    session=game_session,
+                    user=coop_user,
+                    favorite_event=fav_event,
+                    rank=rank_val
+                )
         return JsonResponse({"result": "favorited"})
     except Exception as e:
         return JsonResponse({"result": str(e)})
-    #https://docs.djangoproject.com/en/6.1/ref/models/querysets/
+##https://docs.djangoproject.com/en/6.1/ref/models/querysets/
 @login_required
 def get_favorite_events(request):
     error = None
@@ -476,7 +551,19 @@ def get_favorite_events(request):
     try:
         coop_user = Coop.objects.get(email=request.user.email)
         favorites = FavoriteEvent.objects.filter(user=coop_user).order_by("-saved_at")
+        game_session = GameSession.objects.filter(
+            group_id=coop_user.joined_group_id
+        ).first()
         for fav in favorites:
+            saved_rank = None
+            if game_session:
+                trivia_rank = TriviaRank.objects.filter(
+                    session=game_session,
+                    user=coop_user,
+                    favorite_event=fav
+                ).first()
+                if trivia_rank:
+                    saved_rank = trivia_rank.rank
             events_arr.append({
                 "name": fav.name,
                 "url": fav.url,
@@ -488,6 +575,7 @@ def get_favorite_events(request):
                 "venueCity": fav.venue_city,
                 "venueState": fav.venue_state,
                 "favorited_before": "Remove From Favorites",
+                "saved_rank": saved_rank,
             })
     except Coop.DoesNotExist:
         error = "User profile not found."
@@ -507,7 +595,6 @@ def trivia_page(request):
         return render(request, "trivia.html", {
             "error": "You must create or join a group before entering Trivia Mode.",
         })
-
     group_id = coop.joined_group_id
     members = list(
         Coop.objects.filter(joined_group_id=group_id)
@@ -516,16 +603,39 @@ def trivia_page(request):
     member_emails = []
     for m in members:
         member_emails.append(m["email"])
-    favorites = list(
+    raw_favorites = list(
         FavoriteEvent.objects.filter(user__email__in=member_emails)
         .values("id", "name", "user_id")
     )
+    favorite_ids = []
+    for fav in raw_favorites:
+        favorite_ids.append(fav["id"])
+    rankings = {}
+    game_session = GameSession.objects.filter(group_id=group_id).first()
+    if game_session and favorite_ids:
+       ranking_arr = TriviaRank.objects.filter(
+           session=game_session,
+           favorite_event_id__in = favorite_ids
+       ).values("favorite_event_id", "rank") #https://docs.djangoproject.com/en/6.1/topics/db/queries/
+       for rank in ranking_arr:
+           rankings[rank["favorite_event_id"]] = rank["rank"]
+    favorites = []
+    for fav in raw_favorites:
+        saved_rank = rankings.get(fav["id"])
+        if saved_rank is not None:
+            favorites.append({
+                "id": fav["id"],
+                "name": fav["name"],
+                "user_id": fav["user_id"],
+                "rank": rankings.get(fav["id"]),
+            })
     is_host = (coop.special_group_id == group_id)
-
+    can_start_trivia = is_host and len(members) <= 6 and len(favorites) >= 2
     return render(request, "trivia.html", {
         "group_id": group_id,
         "is_host": is_host,
         "members": members,
         "favorites": favorites,
+        "can_start_trivia": can_start_trivia,
         "error": None,
     })

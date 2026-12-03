@@ -45,6 +45,24 @@
                                     <input type="hidden" id="favAddressLine" name="address_line" value="{{ event.addressLine }}">
                                     <input type="hidden" id="favVenueCity" name="venue_city" value="{{ event.venueCity }}">
                                     <input type="hidden" id="favVenueState" name="venue_state" value="{{ event.venueState }}">
+                                    <div class="d-inline-flex align-items-center gap-1 mt-2 me-1">
+                                        <!-- This is how I get the user to add an appropriate ranking to the events -->
+                                        <!-- https://stackoverflow.com/questions/11481499/django-iterate-number-in-for-loop-of-a-template -->
+                                        <label for="favRank-{{ forloop.counter }}" class="form-label mb-0 small text-secondary">Rank</label>
+                                        <select id="favRank-{{ forloop.counter }}" name="raw_rank" class="form-select form-select-sm" style="width: 75px;">
+                                            <option value="">--</option>
+                                            <option value="1" {% if event.saved_rank == 1 %}selected{% endif %}>1</option>
+                                            <option value="2" {% if event.saved_rank == 2 %}selected{% endif %}>2</option>
+                                            <option value="3" {% if event.saved_rank == 3 %}selected{% endif %}>3</option>
+                                            <option value="4" {% if event.saved_rank == 4 %}selected{% endif %}>4</option>
+                                            <option value="5" {% if event.saved_rank == 5 %}selected{% endif %}>5</option>
+                                            <option value="6" {% if event.saved_rank == 6 %}selected{% endif %}>6</option>
+                                            <option value="7" {% if event.saved_rank == 7 %}selected{% endif %}>7</option>
+                                            <option value="8" {% if event.saved_rank == 8 %}selected{% endif %}>8</option>
+                                            <option value="9" {% if event.saved_rank == 9 %}selected{% endif %}>9</option>
+                                            <option value="10" {% if event.saved_rank == 10 %}selected{% endif %}>10</option>
+                                        </select>
+                                    </div>
                                     <button type="submit" class="btn btn-outline-danger mt-2" id="favOrNot">
                                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-heart-fill" viewBox="0 0 16 16">
                                           <path fill-rule="evenodd" d="M8 1.314C12.438-3.248 23.534 4.735 8 15-7.534 4.736 3.562-3.248 8 1.314"/>

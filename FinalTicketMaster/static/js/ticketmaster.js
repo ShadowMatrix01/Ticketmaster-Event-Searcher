@@ -29,6 +29,7 @@ $(document).ready(function () {
     function filterPackEvents() {
         const ownerEmail = $('#pack-owner-id option:selected').data('email');
         if (!ownerEmail) {
+            syncTriviaControls();
             return;
         }
         const items = $('.pack-event-item');
@@ -44,6 +45,7 @@ $(document).ready(function () {
             }
         }
         updateSelectedEventCount();
+        syncTriviaControls();
     }
 
     $(document).on('change', '#pack-owner-id', filterPackEvents);
@@ -62,6 +64,35 @@ $(document).ready(function () {
             event.preventDefault();
             const form = $(this);
             const favBtn = form.find('#favOrNot');
+            const selectedRank = form.find('select[name="rank"]').val();
+            if (selectedRank) {
+                const rankNum = parseInt(selectedRank, 10);
+                if (isNaN(rankNum) || rankNum < 1 || rankNum > 10) {
+                    alert('Rank must be between 1 and 10.');
+                    return;
+                }
+
+                const allRankSelects = $('.favoritedForm select[name="rank"]');
+                const usedRanks = [];
+
+                for (let i = 0; i < allRankSelects.length; i++) {
+                    const currentSelect = allRankSelects[i];
+                    if (currentSelect === form.find('select[name="rank"]')[0]) {
+                        continue;
+                    }
+                    const otherVal = $(currentSelect).val();
+                    if (otherVal) {
+                        usedRanks.push(parseInt(otherVal, 10));
+                    }
+                }
+
+                for (let j = 0; j < usedRanks.length; j++) {
+                    if (usedRanks[j] === rankNum) {
+                        alert(`Rank ${rankNum} is already assigned to another event.`);
+                        return;
+                    }
+                }
+            }
             $.ajax({
                 type: 'POST',
                 url: $(this).attr('action'), //Needed because I have to attach event listeners to all of the events,
@@ -270,6 +301,12 @@ function getTriviaGroupId() {
 }
 
 function renderTrivia(data) {
+     if (data.phase === 'active') {
+         $('#pack-owner-id').prop('disabled', true);
+         $('#start-trivia-btn').prop('disabled', true);
+     } else {
+         syncTriviaControls();
+     }
     const scoreboardList = $('#trivia-scoreboard');
     if (scoreboardList.length && data.members) {
         const scoreItems = [];
@@ -305,6 +342,7 @@ function renderTrivia(data) {
         const btns = buttonList.join(' ');
         $('#trivia-box').html(`
             <p>Selected pack: <strong>${data.pack_owner_name}</strong></p>
+            <h1>Which event do you think <strong>${data.pack_owner_name} would prefer?</strong></h1>
             <div>${btns}</div>
         `);
     }
@@ -330,7 +368,30 @@ function pollTriviaState() {
         }
     });
 }
-
+//Needed to prevent mid game interference or errors,
+//Since a host who was upset their friend was losing could upend
+//the entire session.
+function syncTriviaControls() {
+    const ownerSelect = $('#pack-owner-id');
+    const startBtn = $('#start-trivia-btn');
+    if (!ownerSelect.length || !startBtn.length) {
+        return;
+    }
+    const ownerEmail = $('#pack-owner-id option:selected').data('email');
+    let visibleRankedCount = 0;
+    const items = $('.pack-event-item');
+    for (let i = 0; i < items.length; i++) {
+        const item = $(items[i]);
+        if (item.data('owner-email') === ownerEmail) {
+            visibleRankedCount += 1;
+        }
+    }
+    const hasEnoughOptions = visibleRankedCount >= 2;
+    //https://api.jquery.com/prop/, this is cleaner, as prop allows me to quickly
+    //change the state of the button and dropdown.
+    ownerSelect.prop('disabled', false);
+    startBtn.prop('disabled', !hasEnoughOptions);
+}
 $(document).on('click', '#start-trivia-btn', function () {
     const groupId = getTriviaGroupId();
     const checkedBoxes = $('.pack-event-checkbox:checked');
@@ -373,6 +434,11 @@ $(document).on('click', '.pick-btn', function () {
         },
         success: function (data) {
             if (data.ok) {
+                if (data.correct) {
+                    alert('Correct! +10 points.');
+                } else {
+                    alert('Not quite! Good guess.');
+                }
                 $('.pick-btn').prop('disabled', true);
                 pollTriviaState();
             } else if (data.error) {
