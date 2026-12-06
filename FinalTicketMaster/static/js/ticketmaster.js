@@ -459,3 +459,32 @@ setInterval(() => {
         $('#trivia-timer').text(`${secondsLeft}s`);
     }
 }, 1000);
+
+//The following is to ensure that the user has accepted TOS https://www.w3schools.com/js/js_window_location.asp
+$('#googleLoginBtn').on('click', function (e) {
+    const agreed = $('#agreeTerms').is(':checked') && $('#agreePrivacy').is(':checked');
+    if (!agreed) {
+        e.preventDefault();
+        alert('Please agree to both the Terms of Service and Privacy Policy.');
+        return;
+    }
+    e.preventDefault();
+    const loginUrl = $(this).attr('href');
+    $.ajax({
+        type: 'POST',
+        url: '/api/accept-tos/',
+        data: {
+            csrfmiddlewaretoken: $('input[name=csrfmiddlewaretoken]').val()
+        },
+        success: function () {
+            window.location.href = loginUrl;
+        },
+        error: function (xhr) {
+            if (xhr.status === 200) {
+                window.location.href = loginUrl;
+                return;
+            }
+            alert('Could not save agreement.');
+        }
+    });
+});;

@@ -7,12 +7,14 @@
 {% get_social_accounts user as accounts %}
 <!-- https://www.magnific.com/free-photo/3d-space-background-with-nebula-sky_2970320.htm#fromView=search&page=1&position=0&uuid=bad3e960-24ad-4e00-81f3-3a0650169844&track=ais_hybrid&query=night+clouds -->
 <div id="greeting" class="text-center text-white py-5">
-    {% if accounts.google %}
+    {% if request.user.is_authenticated and has_accepted_tos %} <!-- Has accepted TOS is crucial to make sure unauthorized users who have not accepted TOS are in. -->
         <h1 class="fw-bold display-4 mb-3">Ticketmaster Event Finder - VIP Mode</h1>
         <h2>You are logged in, welcome {{ user }}!</h2>
-        <span class="avatar avatar-xl"> <!-- https://getbootstrap.com/docs/6.0/components/avatar/ -->
-            <img src="{{ accounts.google.0.extra_data.picture }}" alt="Profile picture">
-        </span>
+        {% if accounts.google %}
+            <span class="avatar avatar-xl"> <!-- https://getbootstrap.com/docs/6.0/components/avatar/ -->
+                <img src="{{ accounts.google.0.extra_data.picture }}" alt="Profile picture">
+            </span>
+        {% endif %}
         <h2>Click on any tab above to begin your journey!.</h2>
     {% else %}
         <h1 class="fw-bold display-4 mb-3">Ticketmaster Event Finder - Guest Mode</h1>
@@ -24,7 +26,7 @@
 {% block after_block_content %}
 {% load socialaccount %}
 {% get_social_accounts user as accounts %}
-{% if not accounts.google %}
+{% if not request.user.is_authenticated or not has_accepted_tos %}
 
 <div class="container my-4">
     <div class="accordion" id="homeAccordion">
@@ -214,12 +216,13 @@
     </div>
 </div>
     <div class="container text-center py-4">
+        {% csrf_token %}
         <!--https://stackoverflow.com/questions/70059779/django-allauth-url-for-google-login-->
         <!-- https://developers.google.com/identity/branding-guidelines -->
         <div class="form-check text-start mb-3">
                 <input class="form-check-input" type="checkbox" value="" id="agreeTerms">
                 <label class="form-check-label fw-medium" for="agreeTerms">
-                    I agree to be bound by the Terms of Service
+                    I agree to be bound by the Terms of Service and that I am at least 13 years of age.
                 </label>
                 <small class="form-text text-body-secondary d-block">
                     By proceeding, you acknowledge and agree that your account information and usage data may be processed in accordance with both our Terms of Service, TicketMaster's Terms of Service, and Google's Terms of Service.
@@ -252,7 +255,7 @@
             </a>
         </div>
     </div>
-{% else %}
+{% elif request.user.is_authenticated and has_accepted_tos %}
     <div class="container my-4">
         <div class="accordion" id="homeAccordion">
             <div class="accordion-item">

@@ -30,6 +30,31 @@ WORDS = [
 COUNTDOWN_SECONDS = 10
 VOTING_ROUND_SECONDS = 150
 TRIVIA_ROUND_SECONDS = 60
+
+def get_or_create_coop(request):
+    if not request.user.is_authenticated or not request.user.email:
+        return None
+    coop, _ = Coop.objects.get_or_create(
+        email__iexact=request.user.email,
+        defaults={
+            "email": request.user.email,
+            "first_name": request.user.first_name or "",
+            "last_name": request.user.last_name or "",
+        },
+    )
+    return coop
+@login_required
+@require_POST
+def accept_tos(request):
+    coop = get_or_create_coop(request)
+    if not coop:
+        return JsonResponse({"error": "Account email required."}, status=400)
+
+    coop.tos_privacy_accepted = True
+    coop.tos_privacy_accepted_at = timezone.now()
+    coop.save(update_fields=["tos_privacy_accepted", "tos_privacy_accepted_at"])
+    return JsonResponse({"ok": True})
+
 def check_state(session):
     now = timezone.now()
     changed = False
@@ -134,7 +159,9 @@ def build_passphrase():
 def get_coop(request):
     if not request.user.is_authenticated or not request.user.email:
        return None
-    return Coop.objects.filter(email__iexact=request.user.email).first()
+    coop = Coop.objects.filter(email__iexact=request.user.email).first()
+    sync_tos_on_login(request, coop)
+    return coop
 def group_members(group_id):
     return list(
         Coop.objects.filter(joined_group_id=group_id)
@@ -318,7 +345,7 @@ def generate_group_id(request):
         return JsonResponse({'error': 'Google email is required.'}, status=400)
 
     coop = Coop.objects.filter(email__iexact=email).first()
-
+    sync_tos_on_login(request, coop)
     if coop and (coop.special_group_id or coop.joined_group_id):
         group_id = coop.special_group_id or coop.joined_group_id
 
@@ -355,7 +382,7 @@ def generate_group_id(request):
                 last_name=last_name,
                 email=email,
             )
-
+        sync_tos_on_login(request, coop)
         GameSession.objects.create(
             group_id=group_id,
             host=coop
@@ -386,6 +413,7 @@ def get_data(request):
                 "last_name": request.user.last_name,
             },
         )
+        sync_tos_on_login(request, joining_user)
         if joining_user.joined_group_id != group_id and member_count >= 6:
             return JsonResponse({'error': 'Group is full (maximum 6 users).'}, status=400)
 
@@ -400,12 +428,24 @@ def get_data(request):
 def main(request):
     return render(request, 'search.html')
 def home_page(request):
-    return render(request, "home.html")
+    has_accepted_tos = False
+    if request.user.is_authenticated and request.user.email:
+        coop = Coop.objects.filter(email__iexact=request.user.email).first()
+        has_accepted_tos = bool(coop and coop.tos_privacy_accepted)
+    return render(request, "home.html", {
+        "has_accepted_tos": has_accepted_tos,
+    })
 @login_required
 def create_group_page(request):
+    coop = get_or_create_coop(request)
+    if not coop or not coop.tos_privacy_accepted:
+        return redirect("home")
     return render(request, "createNewGroup.html")
 @login_required
 def join_group_page(request):
+    coop = get_or_create_coop(request)
+    if not coop or not coop.tos_privacy_accepted:
+        return redirect("home")
     return render(request, "joinNewGroup.html")
 
 @login_required
@@ -489,6 +529,7 @@ def call_api(request, city, genre):
             if request.user.is_authenticated:
                 coop_user = Coop.objects.filter(email=request.user.email).first()
                 if coop_user:
+                    sync_tos_on_login(request, coop_user)
                     existing = FavoriteEvent.objects.filter(
                         user=coop_user,
                         url=event["url"]
@@ -519,6 +560,7 @@ def call_api(request, city, genre):
                             last_name=last_name,
                             email=email
                         )
+                        sync_tos_on_login(request, coop)
                     except Exception as e:
                         error = str(e)
             events_arr.append({
@@ -624,6 +666,7 @@ def get_favorite_events(request):
             'last_name': request.user.last_name,
         }
     )
+    sync_tos_on_login(request, coop)
     try:
         coop_user = Coop.objects.get(email=request.user.email)
         favorites = FavoriteEvent.objects.filter(user=coop_user).order_by("-saved_at")
