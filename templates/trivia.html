@@ -13,7 +13,9 @@
             <div>Time Left: <strong id="trivia-timer">0s</strong></div>
         </div>
     </div>
-
+    <div class="d-flex justify-content-between align-items-center mb-3 text-white">
+        <p>Waiting for {{ host_name|default:"the host" }} to start a trivia matchup...</p>
+    </div>
     {% if error %}
         <div class="alert alert-danger">{{ error }}</div>
     {% else %}
@@ -30,10 +32,10 @@
                     </div>
                    <div class="col-md-6">
                         <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="form-label mb-0">Pick up to 10 events from pack</label>
+                            <label class="form-label mb-0">Pick 10 events from pack</label>
                             <small id="selected-event-count" class="text-muted">Selected: 0 / 10</small>
                         </div>
-                        <div id="pack-events-list" class="border rounded p-2" style="max-height: 180px; overflow-y: auto;">
+                        <div id="pack-events-list" class="border rounded p-2">
                             {% for f in favorites %}
                                 <div class="form-check pack-event-item" data-owner-email="{{ f.user_id }}">
                                     <input class="form-check-input pack-event-checkbox" type="checkbox" value="{{ f.id }}" id="event-opt-{{ f.id }}">
@@ -49,12 +51,6 @@
             </div>
         </div>
         {% endif %}
-
-        <div class="card">
-            <div class="card-body" id="trivia-box" data-group-id="{{ group_id }}">
-                <p>Waiting for host to start a trivia matchup...</p>
-            </div>
-        </div>
         <div class="card mt-3">
         <div class="card-body">
             <h5>Group Scores</h5>

@@ -2,23 +2,26 @@
 {% load socialaccount %}
 
 {% block title %}Welcome - Ticketmaster Event Finder{% endblock %}
-
+{% load static %}
 {% block content %}
-{% get_social_accounts user as accounts %}
 <!-- https://www.magnific.com/free-photo/3d-space-background-with-nebula-sky_2970320.htm#fromView=search&page=1&position=0&uuid=bad3e960-24ad-4e00-81f3-3a0650169844&track=ais_hybrid&query=night+clouds -->
 <div id="greeting" class="text-center text-white py-5">
     {% if request.user.is_authenticated and has_accepted_tos %} <!-- Has accepted TOS is crucial to make sure unauthorized users who have not accepted TOS are in. -->
         <h1 class="fw-bold display-4 mb-3">Ticketmaster Event Finder - VIP Mode</h1>
-        <h2>You are logged in, welcome {{ user }}!</h2>
+        <h2>You are logged in, welcome {{ user.first_name }}!</h2>
         {% if accounts.google %}
             <span class="avatar avatar-xl"> <!-- https://getbootstrap.com/docs/6.0/components/avatar/ -->
                 <img src="{{ accounts.google.0.extra_data.picture }}" alt="Profile picture">
+            </span>
+        {% else %}
+          <span class="avatar avatar-xl"> <!-- https://getbootstrap.com/docs/6.0/components/avatar/ -->
+                <img src="{% static 'images_and_gifs/cat.jpg' %}" alt="Cat picture" class="rounded-circle object-fit-cover" style="width: 120px; height: 120px;">
             </span>
         {% endif %}
         <h2>Click on any tab above to begin your journey!.</h2>
     {% else %}
         <h1 class="fw-bold display-4 mb-3">Ticketmaster Event Finder - Guest Mode</h1>
-        <p class="lead">Search upcoming events in Guest Mode via <em>Regular Event Search</em>, or sign in with Google to create groups and collaborate with friends.</p>
+        <p class="lead">Search upcoming events in Guest Mode via <em>Regular Event Search</em>, or sign in to create groups and collaborate with friends.</p>
     {% endif %}
 </div>
 {% endblock %}
@@ -71,7 +74,7 @@
             <div id="collapseThree" class="accordion-collapse collapse" data-bs-parent="#homeAccordion">
                 <div class="accordion-body">
                     <h4>Terms of Service</h4>
-                    <p><strong>Last Updated:</strong> November 29, 2026</p>
+                    <p><strong>Last Updated:</strong> December 6, 2026</p>
 
                     <p>Welcome to TicketMaster Event Finder. By accessing or using this application,
                     you agree to the following Terms of Service. If you do not agree, please do not
@@ -138,7 +141,7 @@
             <div id="collapseFour" class="accordion-collapse collapse" data-bs-parent="#homeAccordion">
                 <div class="accordion-body">
                     <h4>Privacy Policy</h4>
-                    <p><strong>Last Updated:</strong> November 29, 2026</p>
+                    <p><strong>Last Updated:</strong> December 6, 2026</p>
 
                     <p>TicketMaster Event Finder respects your privacy. This Privacy Policy explains
                     what information may be collected, how it is used, and how it is handled when
@@ -147,8 +150,8 @@
                     <h5>1. Information We Collect</h5>
                     <p>When you use the application, we may collect or process the following information:</p>
                     <ul>
-                        <li><strong>Google Account Information:</strong> Your name, email address,
-                        and profile information made available through Google authentication.</li>
+                        <li><strong>Account Information:</strong> Your name, email address,
+                        and profile information made available through Google authentication or forms.</li>
                         <li><strong>Favorite Events:</strong> Events you choose to save to your account.</li>
                         <li><strong>Group Information:</strong> Information associated with groups
                         you create or join, including group identifiers and passphrases.</li>
@@ -168,7 +171,7 @@
                     <p>We do not sell your personal information.</p>
 
                     <h5>3. Google Authentication</h5>
-                    <p>We use Google authentication to allow users to sign in. When you authenticate,
+                    <p>We use Google authentication as an option to allow users to sign in. When you authenticate,
                     Google may provide information such as your name, email address, and profile
                     information based on the permissions you authorize.</p>
                     <p>Your use of Google authentication is also subject to Google's Privacy Policy.</p>
@@ -237,6 +240,28 @@
                    By proceeding, you acknowledge and agree that your use of this application is subject to our Terms of Service. You also acknowledge that your account information and usage data may be processed by third-party services, including Google and Ticketmaster, in accordance with their respective Terms of Service and Privacy Policies.
                 </small>
             </div>
+        <div class="row justify-content-center g-4 mt-4" id="formHome">
+            <div class="card shadow-sm text-start mx-auto mt-4">
+                <div class="card-body">
+                    <h5 class="card-title mb-3 text-center">Register Account</h5>
+                    <form method="post" action="{% url 'home' %}">
+                        {% csrf_token %}
+                        {{ registration_form.as_p }}
+                        <button type="submit" name="register_submit" class="btn btn-primary w-100 mt-3">Sign In</button>
+                    </form>
+                </div>
+            </div>
+            <div class="card shadow-sm text-start mx-auto mt-4">
+                <div class="card-body">
+                    <h5 class="card-title mb-3 text-center">Sign In</h5>
+                    <form method="post" action="{% url 'home' %}">
+                        {% csrf_token %}
+                        {{ login_form.as_p }}
+                        <button type="submit" name="login_submit" class="btn btn-primary w-100 mt-3">Sign In</button>
+                    </form>
+                </div>
+            </div>
+        </div>
         <div class="text-center mt-4">
             <a id="googleLoginBtn" href="{% provider_login_url 'google' %}" class="gsi-material-button text-decoration-none d-inline-flex align-items-center">
                 <div class="gsi-material-button-state"></div>

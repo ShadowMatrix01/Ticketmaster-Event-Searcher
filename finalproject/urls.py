@@ -36,4 +36,5 @@ urlpatterns = [
     path("api/trivia/<str:group_id>/pick/", views.submit_trivia_pick, name="submit_trivia_pick"),
     path("trivia/", views.trivia_page, name="trivia_page"),
     path("api/accept-tos/", views.accept_tos, name="accept_tos"),
+    path('delete-account/', views.delete_account, name='delete_account'),
 ]

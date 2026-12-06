@@ -2,11 +2,12 @@
     background-color: pink;
     color: black;
 }
-#search-field, #groupJoin, #groupCreate, #greeting {
+#search-field, #groupJoin, #groupCreate, #greeting, #exitLanding, #favoritedBanner {
     background-size: cover;
     background-repeat: no-repeat;
     background-position: top center;
     overflow: hidden;
+    min-height: 300px;
 }
 #search-field {
     background-image: url('../images_and_gifs/city.gif');
@@ -17,8 +18,11 @@
 #groupCreate {
     background-image: url('../images_and_gifs/night.jpg');
 }
-#greeting {
+#greeting, #exitLanding {
     background-image: url('../images_and_gifs/3d-space-background-with-nebula-sky.jpg');
+}
+#favoritedBanner {
+  background-image: url("../images_and_gifs/mxj_files-planet-26932.gif");
 }
 .gsi-material-button {
   -moz-user-select: none;

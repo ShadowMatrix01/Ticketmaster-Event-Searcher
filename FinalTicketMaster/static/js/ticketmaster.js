@@ -6,6 +6,7 @@ $(document).ready(function () {
     function toggleGoogleLogin() {
     const agreed = $('#agreeTerms').is(':checked') && $('#agreePrivacy').is(':checked');
         $('#googleLoginBtn').toggleClass('d-none', !agreed); //Had to be done this way, because Google's button has an !important tag attached
+        $('#formHome').toggleClass('d-none', !agreed);
         //and I only wanted a user to continue after agreeing.
         //https://sqkhor.com/blog/force-toggling-a-css-class
     }
@@ -487,4 +488,41 @@ $('#googleLoginBtn').on('click', function (e) {
             alert('Could not save agreement.');
         }
     });
-});;
+});
+$('form').on('submit', function (e) {
+    if ($(this).find('button[name="register_submit"], button[name="login_submit"]').length === 0) {
+        return;
+    }
+    const agreed = $('#agreeTerms').is(':checked') &&
+                   $('#agreePrivacy').is(':checked');
+    if (!agreed) {
+        e.preventDefault();
+        alert('Please agree to both the Terms of Service and Privacy Policy.');
+    }
+});
+//https://getbootstrap.com/docs/5.3/customize/color-modes/
+//The dark mode works simply, just get the current theme, and flip it.
+//https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage Needs local storage to keep the modes working correctly.
+$(document).ready(function () {
+  let savedTheme = localStorage.getItem('bs-theme');
+  if (!savedTheme) {
+    savedTheme = $('html').attr('data-bs-theme') || 'light';
+  }
+  $('html').attr('data-bs-theme', savedTheme);
+  if ($('html').attr('data-bs-theme') === 'dark') {
+    $('#themeToggleBtn').text('Light Mode');
+  } else {
+    $('#themeToggleBtn').text('Dark Mode');
+  }
+  $('#themeToggleBtn').on('click', function () {
+    if ($('html').attr('data-bs-theme') === 'dark') {
+      $('html').attr('data-bs-theme', 'light');
+      $('#themeToggleBtn').text('Dark Mode');
+      localStorage.setItem('bs-theme', 'light');
+    } else {
+      $('html').attr('data-bs-theme', 'dark');
+      $('#themeToggleBtn').text('Light Mode');
+      localStorage.setItem('bs-theme', 'dark');
+    }
+  });
+});

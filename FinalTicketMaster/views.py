@@ -5,7 +5,7 @@ import string
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.http import FileResponse, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, render, redirect
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 from reportlab.pdfgen import canvas
@@ -21,6 +21,9 @@ from .models import (
     TriviaRank,
     TriviaSession,
 )
+from django.contrib.auth import login
+from .forms import RegistrationForm, LoginForm
+from django.contrib.auth.models import User
 #https://stackoverflow.com/questions/2257441/random-string-generation-with-upper-case-letters-and-digits
 WORDS = [
     "HELLO", "SALUTE", "BRAVO", "MAGENTA", "EMBER", "FLAME", "MAGICAL", "WORDS", "PROGRAMMING",
@@ -35,14 +38,23 @@ def get_or_create_coop(request):
     if not request.user.is_authenticated or not request.user.email:
         return None
     coop, _ = Coop.objects.get_or_create(
-        email__iexact=request.user.email,
+        user=request.user,
         defaults={
             "email": request.user.email,
             "first_name": request.user.first_name or "",
             "last_name": request.user.last_name or "",
+            "special_group_id": "",
+            "special_group_passphrase": "",
         },
     )
     return coop
+def sync_tos_on_login(request):
+    if not request.user.email:
+        return False
+    return Coop.objects.filter(
+        email__iexact=request.user.email,
+        tos_privacy_accepted=True
+    ).exists()
 @login_required
 @require_POST
 def accept_tos(request):
@@ -160,7 +172,6 @@ def get_coop(request):
     if not request.user.is_authenticated or not request.user.email:
        return None
     coop = Coop.objects.filter(email__iexact=request.user.email).first()
-    sync_tos_on_login(request, coop)
     return coop
 def group_members(group_id):
     return list(
@@ -342,10 +353,10 @@ def generate_group_id(request):
     email = request.user.email
 
     if not email:
-        return JsonResponse({'error': 'Google email is required.'}, status=400)
+        return JsonResponse({'error': 'An email is required.'}, status=400)
 
     coop = Coop.objects.filter(email__iexact=email).first()
-    sync_tos_on_login(request, coop)
+    sync_tos_on_login(request)
     if coop and (coop.special_group_id or coop.joined_group_id):
         group_id = coop.special_group_id or coop.joined_group_id
 
@@ -382,7 +393,7 @@ def generate_group_id(request):
                 last_name=last_name,
                 email=email,
             )
-        sync_tos_on_login(request, coop)
+        sync_tos_on_login(request)
         GameSession.objects.create(
             group_id=group_id,
             host=coop
@@ -406,14 +417,8 @@ def get_data(request):
     host_coop = Coop.objects.filter(special_group_id=group_id).first()
     if host_coop and passphrase == host_coop.special_group_passphrase:
         member_count = Coop.objects.filter(joined_group_id=group_id).count()
-        joining_user, _ = Coop.objects.get_or_create(
-            email=request.user.email,
-            defaults={
-                "first_name": request.user.first_name,
-                "last_name": request.user.last_name,
-            },
-        )
-        sync_tos_on_login(request, joining_user)
+        get_or_create_coop(request)
+        sync_tos_on_login(request)
         if joining_user.joined_group_id != group_id and member_count >= 6:
             return JsonResponse({'error': 'Group is full (maximum 6 users).'}, status=400)
 
@@ -426,14 +431,47 @@ def get_data(request):
 
     return JsonResponse({'error': 'Group ID or Passphrase is incorrect'})
 def main(request):
+    get_or_create_coop(request)
     return render(request, 'search.html')
 def home_page(request):
+    registration_form = RegistrationForm()
+    login_form = LoginForm(request)
+    if request.method == 'POST':
+        if 'register_submit' in request.POST:
+            registration_form = RegistrationForm(request.POST)
+            if registration_form.is_valid():
+                user = registration_form.save()
+                login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+                coop = get_or_create_coop(request)
+                if coop:
+                    coop.tos_privacy_accepted = True
+                    coop.tos_privacy_accepted_at = timezone.now()
+                    coop.save()
+                return redirect('home')
+        elif 'login_submit' in request.POST:
+            email = request.POST.get('username')
+            user = User.objects.filter(email__iexact=email).first()
+            if user:
+                login_form = LoginForm(request, data={
+                    'username': user.username,
+                    'password': request.POST.get('password')
+                })
+                if login_form.is_valid():
+                    login(request, login_form.get_user())
+                    coop = get_or_create_coop(request)
+                    if coop:
+                        coop.tos_privacy_accepted = True
+                        coop.tos_privacy_accepted_at = timezone.now()
+                        coop.save()
+                    return redirect('home')
     has_accepted_tos = False
     if request.user.is_authenticated and request.user.email:
         coop = Coop.objects.filter(email__iexact=request.user.email).first()
         has_accepted_tos = bool(coop and coop.tos_privacy_accepted)
     return render(request, "home.html", {
         "has_accepted_tos": has_accepted_tos,
+        "registration_form": registration_form,
+        "login_form": login_form
     })
 @login_required
 def create_group_page(request):
@@ -529,7 +567,7 @@ def call_api(request, city, genre):
             if request.user.is_authenticated:
                 coop_user = Coop.objects.filter(email=request.user.email).first()
                 if coop_user:
-                    sync_tos_on_login(request, coop_user)
+                    sync_tos_on_login(request)
                     existing = FavoriteEvent.objects.filter(
                         user=coop_user,
                         url=event["url"]
@@ -548,21 +586,7 @@ def call_api(request, city, genre):
                     else:
                         favorited_before = "Add to Favorites"
                 else:
-                    #This is how I ensure the user is added to the database after log in.
-                    first_name = request.user.first_name
-                    last_name = request.user.last_name
-                    email = request.user.email
-                    if not email:
-                        return JsonResponse({'error': 'Google email is required.'}, status=400)
-                    try:
-                        coop = Coop.objects.create(
-                            first_name=first_name,
-                            last_name=last_name,
-                            email=email
-                        )
-                        sync_tos_on_login(request, coop)
-                    except Exception as e:
-                        error = str(e)
+                    get_or_create_coop(request)
             events_arr.append({
                 "name": event["name"],
                 "url": event["url"],
@@ -657,16 +681,10 @@ def get_favorite_events(request):
     events_arr = []
     email = request.user.email
     if not email:
-        return JsonResponse({'error': 'Google email is required.'}, status=400)
+        return JsonResponse({'error': 'An email is required.'}, status=400)
     #Different here to avoid to rewrite logic. https://stackoverflow.com/questions/1941212/how-to-use-get-or-create-in-django
-    coop_user, created = Coop.objects.get_or_create(
-        email=email,
-        defaults={
-            'first_name': request.user.first_name,
-            'last_name': request.user.last_name,
-        }
-    )
-    sync_tos_on_login(request, coop)
+    get_or_create_coop(request)
+    sync_tos_on_login(request)
     try:
         coop_user = Coop.objects.get(email=request.user.email)
         favorites = FavoriteEvent.objects.filter(user=coop_user).order_by("-saved_at")
@@ -717,8 +735,13 @@ def trivia_page(request):
     group_id = coop.joined_group_id
     members = list(
         Coop.objects.filter(joined_group_id=group_id)
-        .values("id", "first_name", "email", "score")
+        .values("id", "first_name", "email", "score", "special_group_id")
     )
+    host_name = ""
+    for m in members:
+        if m["special_group_id"] == group_id:
+            host_name = m["first_name"]
+            break
     member_emails = []
     for m in members:
         member_emails.append(m["email"])
@@ -757,4 +780,26 @@ def trivia_page(request):
         "favorites": favorites,
         "can_start_trivia": can_start_trivia,
         "error": None,
+        "host_name": host_name
     })
+@login_required
+@require_POST
+@transaction.atomic
+def delete_account(request):
+    coop = get_coop(request)
+    if coop:
+        group_id = coop.joined_group_id or coop.special_group_id
+        if group_id:
+            if GameSession.objects.filter(group_id=group_id, host=coop).exists():
+                GameSession.objects.filter(group_id=group_id).delete()
+            if TriviaSession.objects.filter(group_id=group_id, host=coop).exists():
+                TriviaSession.objects.filter(group_id=group_id).delete()
+            coop.joined_group_id = None
+            coop.special_group_id = ""
+            coop.special_group_passphrase = ""
+            coop.save()
+        user = request.user
+        user.delete()
+    else:
+        request.user.delete()
+    return redirect("home")
