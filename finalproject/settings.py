@@ -27,7 +27,7 @@ TICKETMASTER_API_KEY = os.getenv("TICKETMASTER_API_KEY")
 SECRET_KEY = os.getenv("SECRET_KEY")
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = False
 
 ALLOWED_HOSTS = ["shadowmatrix6996.pythonanywhere.com", "localhost", "127.0.0.1", "[::1]"]
 INSTALLED_APPS = []
@@ -150,8 +150,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = '/static/'
-STATICFILES_DIRS = [BASE_DIR / 'FinalTicketMaster' / 'static']
-#STATIC_ROOT = BASE_DIR / 'FinalTicketMaster' / 'static'
+#STATICFILES_DIRS = [BASE_DIR / 'FinalTicketMaster' / 'static']
+STATIC_ROOT = BASE_DIR / 'FinalTicketMaster' / 'static'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
