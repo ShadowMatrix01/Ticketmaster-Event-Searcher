@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 from reportlab.pdfgen import canvas
+from django.db import transaction
 import requests
 from .models import (
     Coop,
@@ -307,45 +308,61 @@ def trivia_state(request, group_id):
 
 @login_required
 @require_POST
+@transaction.atomic
 def generate_group_id(request):
     first_name = request.user.first_name
     last_name = request.user.last_name
     email = request.user.email
 
-    passphrase = build_passphrase()
-    group_id = ''
-
     if not email:
         return JsonResponse({'error': 'Google email is required.'}, status=400)
 
-    if Coop.objects.filter(email__iexact=email).exists():
-        coop = Coop.objects.filter(email__iexact=email).first()
-        return JsonResponse({'special': 'exists',
-        'group_id': coop.special_group_id,
-        'passphrase': coop.special_group_passphrase,
+    coop = Coop.objects.filter(email__iexact=email).first()
+
+    if coop and (coop.special_group_id or coop.joined_group_id):
+        group_id = coop.special_group_id or coop.joined_group_id
+
+        return JsonResponse({
+            'special': 'exists',
+            'group_id': group_id,
+            'passphrase': coop.special_group_passphrase,
         })
+
+    passphrase = build_passphrase()
+    group_id = ''
 
     while True:
         id_temp = build_id()
-        if not Coop.objects.filter(special_group_id=id_temp).exists() and not Coop.objects.filter(joined_group_id=id_temp).exists():
+        if (not Coop.objects.filter(special_group_id=id_temp).exists()
+                and not Coop.objects.filter(joined_group_id=id_temp).exists()
+                and not GameSession.objects.filter(group_id=id_temp).exists()
+                and not TriviaSession.objects.filter(group_id=id_temp).exists()):
             group_id = id_temp
             break
 
     try:
-        coop = Coop.objects.create(
-            joined_group_id=group_id,
-            special_group_id=group_id,
-            special_group_passphrase=passphrase,
-            first_name=first_name,
-            last_name=last_name,
-            email=email,
-        )
+        if coop:
+            coop.special_group_id = group_id
+            coop.joined_group_id = group_id
+            coop.special_group_passphrase = passphrase
+            coop.save()
+        else:
+            coop = Coop.objects.create(
+                joined_group_id=group_id,
+                special_group_id=group_id,
+                special_group_passphrase=passphrase,
+                first_name=first_name,
+                last_name=last_name,
+                email=email,
+            )
+
         GameSession.objects.create(
             group_id=group_id,
             host=coop
         )
+
     except Exception as e:
-        return JsonResponse({'error': 'That email already exists. Please leave the active group first.'}, status=400)
+        return JsonResponse({'error': str(e)}, status=400)
 
     return JsonResponse({
         'group_id': coop.special_group_id,
@@ -390,9 +407,42 @@ def create_group_page(request):
 @login_required
 def join_group_page(request):
     return render(request, "joinNewGroup.html")
+
 @login_required
+@transaction.atomic #https://www.geeksforgeeks.org/python/transaction-atomic-with-django/
+#Needed because it could cause severe issues if the users are deleted while the host stays in, and vice versa
 def exit_group(request):
-    return render(request,"exitGroup.html")
+    user = Coop.objects.get(email=request.user.email)
+    group_id = user.joined_group_id or user.special_group_id
+    if not group_id:
+        context = {"error": "You are not in a group!"}
+    else:
+        game_session = GameSession.objects.filter(
+            group_id=group_id,
+            host=user
+        ).first()
+        trivia_session = TriviaSession.objects.filter(
+            group_id=group_id,
+            host=user
+        ).first()
+        if game_session or trivia_session:
+            Coop.objects.filter(joined_group_id=group_id).update(
+                joined_group_id=None
+            )
+            user.special_group_id = ""
+            user.special_group_passphrase = ""
+            user.joined_group_id = None
+            user.save()
+            GameSession.objects.filter(group_id=group_id).delete()
+            TriviaSession.objects.filter(group_id=group_id).delete()
+            context = {"success": "You have successfully left the group. Since you were the host, the group has been disbanded and all members have been removed."}
+        else:
+            user.special_group_id = ""
+            user.special_group_passphrase = ""
+            user.joined_group_id = None
+            user.save()
+            context = {"success": "You have successfully left the group"}
+    return render(request,"exitGroup.html", context)
 def call_api(request, city, genre):
     events_arr = []
     error = None
@@ -456,6 +506,21 @@ def call_api(request, city, genre):
                             ).values_list("rank", flat=True).first()
                     else:
                         favorited_before = "Add to Favorites"
+                else:
+                    #This is how I ensure the user is added to the database after log in.
+                    first_name = request.user.first_name
+                    last_name = request.user.last_name
+                    email = request.user.email
+                    if not email:
+                        return JsonResponse({'error': 'Google email is required.'}, status=400)
+                    try:
+                        coop = Coop.objects.create(
+                            first_name=first_name,
+                            last_name=last_name,
+                            email=email
+                        )
+                    except Exception as e:
+                        error = str(e)
             events_arr.append({
                 "name": event["name"],
                 "url": event["url"],
@@ -548,6 +613,17 @@ def save_favorite(request):
 def get_favorite_events(request):
     error = None
     events_arr = []
+    email = request.user.email
+    if not email:
+        return JsonResponse({'error': 'Google email is required.'}, status=400)
+    #Different here to avoid to rewrite logic. https://stackoverflow.com/questions/1941212/how-to-use-get-or-create-in-django
+    coop_user, created = Coop.objects.get_or_create(
+        email=email,
+        defaults={
+            'first_name': request.user.first_name,
+            'last_name': request.user.last_name,
+        }
+    )
     try:
         coop_user = Coop.objects.get(email=request.user.email)
         favorites = FavoriteEvent.objects.filter(user=coop_user).order_by("-saved_at")

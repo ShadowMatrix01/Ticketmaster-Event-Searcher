@@ -3,4 +3,29 @@
 {% block title %}Exit Group{% endblock %}
 
 {% block content %}
+<div id="exitLanding" class="pb-5">
+    <div class="row justify-content-center text-white">
+        <div class="col-12 text-center pt-4">
+            <h1 class="fw-light display-3">Exit Group Helper</h1>
+        </div>
+        <div class="col-12 text-center mb-5">
+            <h1 class="fw-bold display-6">Sometimes, A Fresh Perspective is Needed</h1>
+            <p class="lead">“The secret of change is to focus all of your energy not on fighting the old, but on building the new” — Socrates</p>
+        </div>
+    {% if error %}
+        <div class="col-12 col-lg-8 rounded-2 bg-danger text-white text-center p-2" id="invalidExit">
+            {{ error }}
+        </div>
+    {% endif %}
+    </div>
+</div>
+{% endblock %}
+{% block after_block_content %}
+<div id="groupExitResult" class="text-center text-dark mt-3 fs-5">
+    {% if success %}
+        <div id="groupLeft" class="text-center text-dark fw-bold mt-3 fs-3 bg-primary">
+            {{ success }}
+        </div>
+    {% endif %}
+</div>
 {% endblock %}

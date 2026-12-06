@@ -9,6 +9,8 @@ class Coop(models.Model):
     special_group_passphrase = models.TextField()
     joined_group_id = models.CharField(max_length=9, blank=True, null=True)
     score = models.IntegerField(default=0)
+    tos_privacy_accepted = models.BooleanField(default=False)
+    tos_privacy_accepted_at = models.DateTimeField(null=True, blank=True)
     #https://docs.djangoproject.com/en/6.1/topics/db/examples/many_to_one/
 class EventVote(models.Model):
     event_title = models.CharField(max_length=200)
