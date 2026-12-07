@@ -55,7 +55,7 @@
 </div>
 {% endblock %}
 {% block after_block_content %}
-    <div id="groupCreatedResult" class="text-center text-dark mt-3 fs-5">
+    <div id="groupCreatedResult" class="text-center mt-3 fs-5">
 
     </div>
     <div class="container my-4">
@@ -70,30 +70,8 @@
             <div id="explainGroupCreate" class="accordion-collapse collapse show" data-bs-parent="#groupCreateAccordion">
                 <div class="accordion-body">
                     <p> Creating a group is a fun and exciting way to collaborate with others! </p>
-                    <p> You can create and be part of one unique group, where friends, family, and acquaintances can not only share what events they prefer to go to,
-                        but also test their knowledge in a fun trivia mode where you can put your knowledge of your friends to the test. </p>
-                    <p>Voting mode is available after selecting at least 3 events, while Trivia mode requires at least 10 events. </p>
-                </div>
-            </div>
-        </div>
-          <div class="accordion-item">
-            <h2 class="accordion-header">
-                <button class="accordion-button" type="button" data-bs-toggle="collapse"
-                    data-bs-target="#explainGroupCreate2" aria-expanded="false" aria-controls="explainGroupCreate2">
-                    Can you explain Voting mode? What are the rules, prerequisites, etc.?
-                </button>
-            </h2>
-            <div id="explainGroupCreate2" class="accordion-collapse collapse"data-bs-parent="#groupCreateAccordion2">
-                <div class="accordion-body">
-                    <p> Certainly! To make voting a fair and objective experience, verified users must join with the group's ID and passphrase. </p>
-                    <p> Only a maximum of 6 users (including host) can be in a group at a time. If more attempt to join, they will be informed the group is full. </p>
-                    <p> Voting takes place over any x amount of rounds (maximum 10 rounds). Voters then take events from their favorites list, and put forth a maximum of 10 events. </p>
-                    <p> After sending an event to the voting pool, <em>you are not allowed to remove it from the voting pool. </em> As such, pay very close attention to not use up all of your options.</p>
-                    <p> If more rounds are chosen than events put forth, then the host will be informed to increase the number of rounds.</p>
-                    <p> When the host clicks on Begin Voting, the voting round will start in 10 seconds.</p>
-                    <p> Should an event be expired, that event will be removed from the voting pool. To ensure efficiency, voting rounds can not last longer than 2 minutes and 30 seconds. </p>
-                    <p> After a voting round has been finished, the results will remain, regardless of whether an event has expired. </p>
-                    <p> To create a new voting group, exit your current one. Please note, if you are a host, <em>this will delete everyone else's data.</em></p>
+                    <p> You can create and be part of one unique group, where friends, family, and acquaintances can test their knowledge in a fun trivia mode where you can put your knowledge of your friends to the test. </p>
+                    <p>Trivia mode requires selecting 10 events. </p>
                 </div>
             </div>
         </div>
@@ -101,13 +79,13 @@
             <h2 class="accordion-header">
                 <button class="accordion-button" type="button" data-bs-toggle="collapse"
                     data-bs-target="#explainGroupCreate3" aria-expanded="false" aria-controls="explainGroupCreate3">
-                    What about Trivia mode? How does that work?
+                    That sounds cool, Trivia mode? How does that work?
                 </button>
             </h2>
             <div id="explainGroupCreate3" class="accordion-collapse collapse"data-bs-parent="#groupCreateAccordion3">
                 <div class="accordion-body">
                    <p>Glad you asked! Trivia mode is quite simple.</p>
-                    <p>First, ensure that you have at least ten favorite events. Instead of sending to voting pool, you send the selected events to the Trivia bank.</p>
+                    <p>First, ensure that you have ten favorite events. </p>
                     <p> For each of these events, you will be asked to assign a number between 1-10, where 1 is the least favorite and 10 is your favorite.</p>
                     <p>You are not allowed to choose the same number twice, thus please verify the rankings are complete.</p>
                     <p>Then, after verifying the selections, those will be made into your trivia pack. Should the host select your trivia pack, you will be notified. </p>
@@ -116,6 +94,59 @@
                 </div>
             </div>
         </div>
-    </div>
+          <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#troubleshootRanking" aria-expanded="false">
+                        I can't find the button to submit my rankings!
+                    </button>
+                </h2>
+                <div id="troubleshootRanking" class="accordion-collapse collapse" data-bs-parent="#groupCreateAccordion">
+                    <div class="accordion-body">
+                        Ranking is handled automatically through the Add to Favorites button. Simply remove an event, input your ranking, and click Add to Favorites!
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#troubleshootDuplicateRanks" aria-expanded="false">
+                        Why did my ranking disappear after reloading the page?
+                    </button>
+                </h2>
+                <div id="troubleshootDuplicateRanks" class="accordion-collapse collapse" data-bs-parent="#groupCreateAccordion">
+                    <div class="accordion-body">
+                        While you are allowed to have many favorited events, no two favorited events can share the same ranking. Attempting to assign two events the same rank will remove the rank from one of those events.
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <h2 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#troubleshootSameEvent" aria-expanded="false">
+                        What if my friends pick the same event with the same ranking?
+                    </button>
+                </h2>
+                <div id="troubleshootSameEvent" class="accordion-collapse collapse" data-bs-parent="#groupCreateAccordion">
+                    <div class="accordion-body">
+                        The host picks a trivia pack, not individual events. Also, users cannot see what another user has ranked an event.
+                    </div>
+                </div>
+            </div>
+        <div class="accordion-item">
+            <h2 class="accordion-header">
+                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#troubleshootLeaving" aria-expanded="false">
+                    Will exiting my group delete my favorited events?
+                </button>
+            </h2>
+            <div id="troubleshootLeaving" class="accordion-collapse collapse" data-bs-parent="#groupCreateAccordion">
+                <div class="accordion-body">
+                    No, favorited events will remain, while rankings for these events may disappear.
+                </div>
+            </div>
+        </div>
 </div>
 {% endblock %}

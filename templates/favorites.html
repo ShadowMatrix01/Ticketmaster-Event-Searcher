@@ -7,10 +7,10 @@
     <div id="favoritedBanner">
     <div class="row justify-content-center text-white">
         <div class="col-12 text-center pt-4">
-            <h1 class="fw-light display-3">Ticketmaster Event Finder - Favorited Events</h1>
+            <h1 class="fw-bold display-3 text-primary">Ticketmaster Event Finder - Favorited Events</h1>
         </div>
         <div class="col-12 text-center mb-5">
-            <h1 class="fw-bold display-5">View and Manage Events, <em> Your Way.</em></h1>
+            <h1 class="fw-light display-5 text-dark">View and Manage Events, <em> Your Way.</em></h1>
         </div>
     </div>
 </div>
@@ -21,13 +21,13 @@
         {% if events %}
             {% include "cards.html" %} <!-- Had to be included this time, since it is a new page being loaded. https://www.w3schools.com/django/django_tags_include.php -->
         {% elif error %}
-            <p class="py-4 px-2 fw-bold">
+            <div class="alert alert-secondary py-4 px-2 fw-bold text-center" role="alert">
                 An error was encountered: {{ error }}
-            </p>
+            </div>>
         {% else %}
-            <p class="py-4 px-2 fw-bold">
+           <div class="alert alert-secondary py-4 px-2 fw-bold text-center" role="alert">
                 You haven't saved any favorite events yet.
-            </p>
+            </div>
         {% endif %}
     </div>
 </div>

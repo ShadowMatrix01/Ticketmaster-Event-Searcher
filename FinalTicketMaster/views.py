@@ -409,6 +409,7 @@ def generate_group_id(request):
 
 #To prevent people trying to get passphrase
 #https://docs.djangoproject.com/en/6.1/topics/http/decorators/
+
 @login_required
 @require_POST
 def get_data(request):
@@ -417,19 +418,20 @@ def get_data(request):
     host_coop = Coop.objects.filter(special_group_id=group_id).first()
     if host_coop and passphrase == host_coop.special_group_passphrase:
         member_count = Coop.objects.filter(joined_group_id=group_id).count()
-        get_or_create_coop(request)
+        joining_user = get_or_create_coop(request)
         sync_tos_on_login(request)
+        if not joining_user:
+            return JsonResponse({'error': 'User profile not found.'}, status=400)
         if joining_user.joined_group_id != group_id and member_count >= 6:
             return JsonResponse({'error': 'Group is full (maximum 6 users).'}, status=400)
-
         joining_user.joined_group_id = group_id
         joining_user.save(update_fields=['joined_group_id'])
         return JsonResponse({
             'success': True,
             'message': 'You have successfully joined!'
         })
-
     return JsonResponse({'error': 'Group ID or Passphrase is incorrect'})
+
 def main(request):
     get_or_create_coop(request)
     return render(request, 'search.html')

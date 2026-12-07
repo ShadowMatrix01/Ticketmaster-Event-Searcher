@@ -279,6 +279,12 @@
                 </div>
             </a>
         </div>
+    <div class="alert alert-warning text-start mt-4" role="alert">
+        <strong>First-Time Google Sign-In Notice:</strong>
+        Due to a known edge case during initial registration, you may need to sign in twice before gaining access to the application. This allows your acceptance of the Terms of Service and Privacy Policy to be properly registered.
+
+        This is only expected to happen during your first sign-in. Subsequent sign-ins should work normally.
+    </div>
     </div>
 {% elif request.user.is_authenticated and has_accepted_tos %}
     <div class="container my-4">
